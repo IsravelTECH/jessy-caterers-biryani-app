@@ -92,12 +92,12 @@ export function ChristmasGiftBoxSurprise() {
                 <Sparkles className="h-3.5 w-3.5" /> Christmas Gift Unwrapped!
               </div>
 
-              {/* Real Branded Biryani Bucket Showcase with Jessy Caterers Logo */}
+              {/* Real Branded Biryani Bucket Showcase with In-Bucket Jessy Caterers Logo & Name */}
               <motion.div
                 initial={{ y: 24, scale: 0.85 }}
                 animate={{ y: 0, scale: 1 }}
                 transition={{ delay: 0.12, type: 'spring', stiffness: 200 }}
-                className="relative mx-auto my-5 h-56 w-56 overflow-hidden rounded-2xl border-2 border-amber-400/60 shadow-2xl"
+                className="relative mx-auto my-5 h-60 w-60 overflow-hidden rounded-2xl border-2 border-amber-400/60 shadow-2xl"
               >
                 <Image
                   src="/images/real-biryani-bucket.jpg"
@@ -105,13 +105,22 @@ export function ChristmasGiftBoxSurprise() {
                   fill
                   className="object-cover"
                 />
-                <div className="absolute left-2 top-2 h-10 w-10 overflow-hidden rounded-full border-2 border-amber-300 bg-[#C80815] shadow-lg">
-                  <Image
-                    src="/images/jc-icon.png"
-                    alt="Jessy Caterers Official Logo"
-                    fill
-                    className="object-cover"
-                  />
+                {/* In-Bucket Crest with Logo, Name & Chicken/Mutton */}
+                <div className="pointer-events-none absolute left-1/2 top-[65%] flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-amber-300 bg-gradient-to-b from-[#B30612]/95 to-[#6e0209]/95 p-1 text-center shadow-xl">
+                  <div className="relative h-8 w-8 overflow-hidden rounded-full border border-amber-300 bg-[#C80815]">
+                    <Image
+                      src="/images/jc-icon.png"
+                      alt="Jessy Caterers Official Logo"
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                  <span className="mt-0.5 font-serif text-[8px] font-extrabold leading-tight text-white">
+                    JESSY CATERERS
+                  </span>
+                  <span className="text-[7px] font-bold uppercase text-amber-300">
+                    Chicken &amp; Mutton
+                  </span>
                 </div>
               </motion.div>
 
