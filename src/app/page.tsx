@@ -5,17 +5,19 @@ import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
-  Sparkles,
   Plus,
   Minus,
   ShoppingBag,
   ArrowDown,
   AlertCircle,
 } from 'lucide-react';
+import Image from 'next/image';
 import { Navbar } from '@/components/shared/Navbar';
 import { FestiveParticles } from '@/components/three/FestiveParticles';
 import { ChristmasLights } from '@/components/customer/ChristmasLights';
 import { ChristmasBannerBackdrop } from '@/components/customer/ChristmasBannerBackdrop';
+import { FullPageChristmasDecor } from '@/components/customer/FullPageChristmasDecor';
+import { ChristmasGiftBoxSurprise } from '@/components/customer/ChristmasGiftBoxSurprise';
 import { BucketContentsShowcase } from '@/components/customer/BucketContentsShowcase';
 import { LiveInventoryGauge } from '@/components/customer/LiveInventoryGauge';
 import {
@@ -167,6 +169,7 @@ export default function HomePage() {
   return (
     <div className="relative min-h-screen overflow-hidden">
       <FestiveParticles />
+      <FullPageChristmasDecor />
       <Navbar />
       <ChristmasLights />
 
@@ -182,9 +185,23 @@ export default function HomePage() {
             transition={{ duration: 0.65, ease: 'easeOut' }}
             className="lg:col-span-6"
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-[#C80815]/25 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-amber-200 backdrop-blur-md">
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              Christmas Exclusive • Strictly 2,000 Buckets
+            <div className="inline-flex items-center gap-3 rounded-2xl border border-amber-400/35 bg-gradient-to-r from-[#28090c]/95 via-[#1c0709]/95 to-[#28090c]/95 px-3.5 py-2 shadow-lg">
+              <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-lg border border-amber-400/60 bg-[#C80815]">
+                <Image
+                  src="/images/jc-icon.png"
+                  alt="Jessy Caterers"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <div className="text-left">
+                <span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-amber-300">
+                  Jessy Caterers • 2026 Christmas Feast
+                </span>
+                <span className="block text-xs font-semibold text-white">
+                  Limited Batch — 2,000 Buckets Only
+                </span>
+              </div>
             </div>
 
             <h1 className="mt-5 font-serif text-4xl font-extrabold leading-tight text-white sm:text-5xl lg:text-6xl">
@@ -466,6 +483,7 @@ export default function HomePage() {
         onConfirmPayment={handleConfirmPayment}
         orderResult={orderResult}
       />
+      <ChristmasGiftBoxSurprise />
     </div>
   );
 }
