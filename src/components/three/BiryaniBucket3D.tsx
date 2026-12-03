@@ -139,11 +139,11 @@ function useRealBiryaniTopTexture() {
     img.crossOrigin = 'anonymous';
     img.src = '/images/real-biryani-bucket.jpg';
     img.onload = () => {
-      // Crop strictly inside the golden biryani rice & roasted chicken pile (no dark background)
-      const sx = img.width * 0.27;
-      const sy = img.height * 0.29;
-      const sw = img.width * 0.46;
-      const sh = img.height * 0.145;
+      // Crop strictly inside the golden saffron biryani rice & roasted chicken pile (top 13%–28%)
+      const sx = img.width * 0.28;
+      const sy = img.height * 0.13;
+      const sw = img.width * 0.44;
+      const sh = img.height * 0.15;
 
       // Draw a 2x2 mirrored tile so edges are 100% seamless in all directions
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 1024, 512);
@@ -204,8 +204,8 @@ function RealDisplacedBiryaniMound() {
       <meshStandardMaterial
         map={riceTexture ?? undefined}
         color="#ffffff"
-        roughness={0.78}
-        metalness={0.05}
+        roughness={0.92}
+        metalness={0.0}
       />
     </mesh>
   );
@@ -514,8 +514,13 @@ export function BiryaniBucket3D() {
         />
       </Canvas>
 
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-400/30 bg-black/60 px-4 py-1 text-[11px] font-medium text-amber-200/95 backdrop-blur-md">
-        Drag to rotate 360° 3D Bucket • Serves 7–8 Members
+      <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 flex-col items-center gap-1.5">
+        <div className="whitespace-nowrap rounded-full border border-amber-400/40 bg-black/70 px-4 py-1 text-[11px] font-bold text-amber-200 backdrop-blur-md">
+          🎄 Biryani • Onion Raita • Brinjal Pachadi • Chicken 65 • Bread Halwa
+        </div>
+        <div className="whitespace-nowrap rounded-full border border-emerald-400/30 bg-emerald-950/75 px-3.5 py-0.5 text-[10px] font-semibold text-emerald-200 backdrop-blur-md">
+          Drag to rotate 360° 3D Bucket • Serves 7–8 Members
+        </div>
       </div>
     </div>
   );
