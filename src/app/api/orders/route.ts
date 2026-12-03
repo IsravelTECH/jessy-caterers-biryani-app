@@ -101,7 +101,7 @@ export async function POST(req: NextRequest) {
         where: { id: 'christmas-2026' },
       });
       const maxBuckets = config?.maxBuckets ?? 1000;
-      const unitPrice = config?.bucketPrice ?? 999;
+      const unitPrice = config?.bucketPrice ?? 2999;
 
       const activeAgg = await tx.order.aggregate({
         where: {

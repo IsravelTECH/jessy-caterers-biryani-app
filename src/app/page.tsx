@@ -39,7 +39,7 @@ export default function HomePage() {
   const [campaign, setCampaign] = useState<CampaignData>({
     title: 'Jessy Caterers Christmas Biryani Bucket',
     maxBuckets: 1000,
-    bucketPrice: 999,
+    bucketPrice: 2999,
     totalSoldBuckets: 0,
     remainingBuckets: 1000,
     isCapReached: false,
@@ -161,7 +161,7 @@ export default function HomePage() {
       <ChristmasLights />
 
       {/* HERO BANNER SECTION (FULL-BLEED VIDEO) */}
-      <section className="relative z-10 min-h-[540px] overflow-hidden border-b border-amber-500/20 sm:min-h-[600px] lg:min-h-[640px]">
+      <section className="relative z-10 min-h-[460px] overflow-hidden border-b border-amber-500/20 sm:min-h-[580px] lg:min-h-[640px]">
         {/* Full-Banner Background Video (Bright & Crystal Clear, Slight Zoom Crops Corner Watermark) */}
         <video
           src="/images/gemini_generated_video_8a56f98a.mp4"
@@ -181,14 +181,14 @@ export default function HomePage() {
 
         <ChristmasBannerBackdrop />
 
-        <div className="relative z-20 mx-auto flex min-h-[540px] max-w-7xl items-center px-4 py-14 sm:min-h-[600px] sm:px-6 lg:min-h-[640px] lg:px-8">
+        <div className="relative z-20 mx-auto flex min-h-[460px] max-w-7xl items-center px-4 py-10 sm:min-h-[580px] sm:px-6 sm:py-14 lg:min-h-[640px] lg:px-8">
           <motion.div
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.65, ease: 'easeOut' }}
             className="max-w-xl"
           >
-            <h1 className="font-serif text-4xl font-extrabold leading-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)] sm:text-5xl lg:text-6xl">
+            <h1 className="font-serif text-3xl font-extrabold leading-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)] sm:text-5xl lg:text-6xl">
               The Royal{' '}
               <span className="gold-shimmer">Christmas Biryani</span>{' '}
               Bucket
@@ -235,7 +235,7 @@ export default function HomePage() {
       {/* ORDER SECTION */}
       <section
         id="order-section"
-        className="relative z-10 mx-auto max-w-5xl px-4 pb-24 pt-8 sm:px-6 lg:px-8"
+        className="relative z-10 mx-auto max-w-5xl px-4 pb-28 pt-8 sm:px-6 lg:px-8"
       >
         <div className="mb-6 text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-amber-300">
@@ -382,7 +382,7 @@ export default function HomePage() {
 
                 {/* Unlimited Quantity Picker */}
                 <div className="rounded-2xl border border-amber-400/30 bg-black/35 p-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <span className="block text-xs font-bold uppercase tracking-wider text-amber-300">
                         Number of Buckets

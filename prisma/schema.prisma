@@ -32,7 +32,7 @@ model CampaignConfig {
   id          String   @id @default("christmas-2026") @map("_id")
   title       String   @default("Jessy Caterers Christmas Biryani Bucket")
   maxBuckets  Int      @default(1000)
-  bucketPrice Int      @default(999)
+  bucketPrice Int      @default(2999)
   updatedAt   DateTime @updatedAt
 }
 

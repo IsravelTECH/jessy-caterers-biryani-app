@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     const config = await prisma.campaignConfig.findUnique({
       where: { id: 'christmas-2026' },
     });
-    const unitPrice = config?.bucketPrice ?? 999;
+    const unitPrice = config?.bucketPrice ?? 2999;
     const amountInPaise = qty * unitPrice * 100;
 
     const razorpay = new Razorpay({

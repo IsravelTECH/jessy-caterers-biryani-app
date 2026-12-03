@@ -4,17 +4,18 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  // 1. Campaign Config (1000 Buckets Cap)
+  // 1. Campaign Config (1000 Buckets Cap, ₹2,999/bucket)
   await prisma.campaignConfig.upsert({
     where: { id: 'christmas-2026' },
     update: {
       maxBuckets: 1000,
+      bucketPrice: 2999,
     },
     create: {
       id: 'christmas-2026',
       title: 'Jessy Caterers Christmas Biryani Bucket',
       maxBuckets: 1000,
-      bucketPrice: 999,
+      bucketPrice: 2999,
     },
   });
 
@@ -63,42 +64,54 @@ async function main() {
     });
   }
 
-  // 3. Login Accounts (Super Admin + Area Admins A, B, C)
+  // 3. Login Accounts (Fresh Production Credentials)
+  // Remove old demo usernames if they exist
+  await prisma.userAccount.deleteMany({
+    where: {
+      username: { in: ['superadmin', 'adminA', 'adminB', 'adminC'] },
+    },
+  });
+
   const accounts = [
     {
-      username: 'superadmin',
-      passwordHash: await bcrypt.hash('jessy@super2026', 10),
+      username: 'jc_superadmin',
+      passwordHash: await bcrypt.hash('JC@Xmas#2026!Super', 10),
       role: 'SUPER_ADMIN',
       areaCode: null,
       displayName: 'Jessy Caterers Super Admin',
     },
     {
-      username: 'adminA',
-      passwordHash: await bcrypt.hash('adminA@2026', 10),
+      username: 'jc_thirunindravur',
+      passwordHash: await bcrypt.hash('JC@Thirunin#2026', 10),
       role: 'ADMIN',
       areaCode: 'A',
-      displayName: 'Arun Kumar (Area A)',
+      displayName: 'Thirunindravur Hub Admin',
     },
     {
-      username: 'adminB',
-      passwordHash: await bcrypt.hash('adminB@2026', 10),
+      username: 'jc_avadi',
+      passwordHash: await bcrypt.hash('JC@Avadi#2026', 10),
       role: 'ADMIN',
       areaCode: 'B',
-      displayName: 'Blessy Thomas (Area B)',
+      displayName: 'Avadi Hub Admin',
     },
     {
-      username: 'adminC',
-      passwordHash: await bcrypt.hash('adminC@2026', 10),
+      username: 'jc_padi',
+      passwordHash: await bcrypt.hash('JC@Padi#2026', 10),
       role: 'ADMIN',
       areaCode: 'C',
-      displayName: 'Caleb Joseph (Area C)',
+      displayName: 'Padi Hub Admin',
     },
   ];
 
   for (const acc of accounts) {
     await prisma.userAccount.upsert({
       where: { username: acc.username },
-      update: {},
+      update: {
+        passwordHash: acc.passwordHash,
+        role: acc.role,
+        areaCode: acc.areaCode,
+        displayName: acc.displayName,
+      },
       create: acc,
     });
   }
@@ -116,8 +129,8 @@ async function main() {
           pincode: '600004',
           areaCode: 'A',
           quantity: 12,
-          unitPrice: 999,
-          totalAmount: 11988,
+          unitPrice: 2999,
+          totalAmount: 12 * 2999,
           paymentMethod: 'UPI',
           paymentStatus: 'PAID',
           status: 'CONFIRMED',
@@ -132,8 +145,8 @@ async function main() {
           pincode: '600042',
           areaCode: 'B',
           quantity: 25,
-          unitPrice: 999,
-          totalAmount: 24975,
+          unitPrice: 2999,
+          totalAmount: 25 * 2999,
           paymentMethod: 'CARD',
           paymentStatus: 'PAID',
           status: 'PREPARING',
@@ -148,8 +161,8 @@ async function main() {
           pincode: '600116',
           areaCode: 'C',
           quantity: 8,
-          unitPrice: 999,
-          totalAmount: 7992,
+          unitPrice: 2999,
+          totalAmount: 8 * 2999,
           paymentMethod: 'COD',
           paymentStatus: 'PENDING',
           status: 'CONFIRMED',
