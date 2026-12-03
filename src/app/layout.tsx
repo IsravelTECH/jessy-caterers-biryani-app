@@ -15,9 +15,9 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Jessy Caterers | Christmas Biryani Bucket — Limited 2,000 Edition",
+  title: "Jessy Caterers | Christmas Biryani Bucket — Limited 1,000 Edition",
   description:
-    "Order Jessy Caterers exclusive Christmas Biryani Bucket (Biryani, Onion Raita, Brinjal Gravy & Chicken 65). Limited 2,000 buckets across Areas A, B & C.",
+    "Order Jessy Caterers exclusive Christmas Biryani Bucket (Biryani, Onion Raita, Brinjal Pachadi, Chicken 65 & Bread Halwa). Limited 1,000 buckets across Areas A, B & C.",
   icons: {
     icon: "/images/jc-icon.png",
     shortcut: "/images/jc-icon.png",

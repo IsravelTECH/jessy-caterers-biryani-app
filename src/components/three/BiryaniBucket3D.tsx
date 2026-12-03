@@ -138,7 +138,7 @@ export function BiryaniBucket3D() {
           className="absolute -bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-amber-400/50 bg-[#180708]/95 px-4 py-1.5 text-[11px] font-bold text-amber-200 shadow-2xl backdrop-blur-md"
         >
           <Flame className="h-3.5 w-3.5 text-amber-400" />
-          Biryani • Onion Raita • Brinjal Gravy • Chicken 65
+          Biryani • Onion Raita • Brinjal Pachadi • Chicken 65 • Bread Halwa
           <Sparkles className="h-3 w-3 text-amber-300" />
         </motion.div>
       </motion.div>

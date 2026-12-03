@@ -199,7 +199,7 @@ export default function HomePage() {
               signature bucket serves{' '}
               <strong className="text-emerald-300">7 to 8 members</strong> and is packed hot with{' '}
               <span className="text-amber-300 font-semibold">
-                Biryani, Onion Raita, Brinjal Gravy &amp; Crispy Chicken 65
+                Biryani, Onion Raita, Brinjal Pachadi, Chicken 65 &amp; Bread Halwa
               </span>
               . Order as many buckets as you wish!
             </p>

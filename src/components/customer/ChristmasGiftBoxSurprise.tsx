@@ -119,7 +119,7 @@ export function ChristmasGiftBoxSurprise() {
                 Your Royal Christmas Feast!
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-amber-100/80">
-                Includes <strong>Signature Biryani, Onion Raita, Brinjal Gravy &amp; Chicken 65</strong>.
+                Includes <strong>Signature Biryani, Onion Raita, Brinjal Pachadi, Chicken 65 &amp; Bread Halwa</strong>.
               </p>
 
               <div className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300">

@@ -2,12 +2,12 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Flame, Soup, Sparkles, UtensilsCrossed } from 'lucide-react';
+import { Flame, Soup, Sparkles, UtensilsCrossed, Cookie } from 'lucide-react';
 
 const BUCKET_ITEMS = [
   {
     title: 'Signature Christmas Biryani',
-    subtitle: 'Royal Saffron Dum Biryani',
+    subtitle: 'Chicken or Mutton Dum Biryani',
     description:
       'Long-grain aged basmati layered with aromatic whole spices, caramelized shallots & tender marinated cuts.',
     badge: 'Main Feast',
@@ -26,11 +26,11 @@ const BUCKET_ITEMS = [
     accent: 'text-sky-200 border-sky-300/40 bg-sky-400/15',
   },
   {
-    title: 'Brinjal Gravy',
-    subtitle: 'Traditional Ennai Kathirikai',
+    title: 'Brinjal Pachadi',
+    subtitle: 'Traditional Kathirikai Pachadi',
     description:
-      'Slow-simmered baby brinjals in a rich roasted sesame, peanut & tamarind festive masala.',
-    badge: 'Heritage Gravy',
+      'Slow-simmered roasted brinjals blended with tangy tamarind, sesame, and aromatic festive spices.',
+    badge: 'Heritage Side',
     icon: Soup,
     gradient: 'from-purple-500/20 via-red-800/20 to-transparent',
     accent: 'text-purple-200 border-purple-400/40 bg-purple-500/15',
@@ -45,6 +45,16 @@ const BUCKET_ITEMS = [
     gradient: 'from-red-600/30 via-orange-600/20 to-transparent',
     accent: 'text-red-200 border-red-400/40 bg-red-500/20',
   },
+  {
+    title: 'Bread Halwa',
+    subtitle: 'Royal Ghee & Cashew Sweet',
+    description:
+      'Rich golden caramelized bread halwa simmered in pure ghee, condensed milk, cardamom & roasted cashews.',
+    badge: 'Festive Dessert',
+    icon: Cookie,
+    gradient: 'from-amber-400/30 via-yellow-600/20 to-transparent',
+    accent: 'text-amber-200 border-amber-300/40 bg-amber-400/20',
+  },
 ];
 
 export function BucketContentsShowcase() {
@@ -56,7 +66,7 @@ export function BucketContentsShowcase() {
             Inside Every Single Bucket
           </span>
           <h2 className="mt-2 font-serif text-3xl font-bold text-white sm:text-4xl">
-            4 Royal Delicacies in <span className="gold-shimmer">1 Festive Bucket</span>
+            5 Royal Delicacies in <span className="gold-shimmer">1 Festive Bucket</span>
           </h2>
           <p className="mt-2 inline-flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-200">
             🎄 Generous Family Feast • 1 Bucket Serves 7–8 Members
@@ -67,7 +77,7 @@ export function BucketContentsShowcase() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {BUCKET_ITEMS.map((item, idx) => {
           const Icon = item.icon;
           return (
