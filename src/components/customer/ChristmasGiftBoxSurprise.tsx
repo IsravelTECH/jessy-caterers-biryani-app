@@ -92,36 +92,26 @@ export function ChristmasGiftBoxSurprise() {
                 <Sparkles className="h-3.5 w-3.5" /> Christmas Gift Unwrapped!
               </div>
 
-              {/* Stylized Branded Biryani Bucket Showcase with Jessy Caterers Logo */}
+              {/* Real Branded Biryani Bucket Showcase with Jessy Caterers Logo */}
               <motion.div
                 initial={{ y: 24, scale: 0.85 }}
                 animate={{ y: 0, scale: 1 }}
                 transition={{ delay: 0.12, type: 'spring', stiffness: 200 }}
-                className="relative mx-auto my-6 flex w-60 flex-col items-center"
+                className="relative mx-auto my-5 h-56 w-56 overflow-hidden rounded-2xl border-2 border-amber-400/60 shadow-2xl"
               >
-                {/* Handle */}
-                <div className="h-10 w-44 rounded-t-full border-4 border-b-0 border-amber-400" />
-                {/* Biryani Top Mound */}
-                <div className="-mt-1 h-7 w-48 rounded-t-full border-b-4 border-amber-400 bg-gradient-to-r from-amber-600 via-amber-400 to-amber-600 shadow-inner" />
-                {/* Crimson Bucket Body with Official Logo */}
-                <div
-                  className="relative flex w-48 flex-col items-center justify-center rounded-b-3xl border-x-2 border-b-4 border-amber-400 bg-gradient-to-b from-[#D10A18] via-[#B30612] to-[#7A030B] px-4 py-5 shadow-2xl"
-                  style={{ clipPath: 'polygon(0 0, 100% 0, 88% 100%, 12% 100%)' }}
-                >
-                  <div className="relative h-16 w-16 overflow-hidden rounded-full border-2 border-amber-300 bg-[#C80815] shadow-lg">
-                    <Image
-                      src="/images/jc-icon.png"
-                      alt="Jessy Caterers Official Logo"
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                  <p className="mt-2 font-serif text-base font-extrabold tracking-wide text-white">
-                    JESSY CATERERS
-                  </p>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-amber-300">
-                    Christmas Biryani Bucket
-                  </p>
+                <Image
+                  src="/images/real-biryani-bucket.jpg"
+                  alt="Jessy Caterers Royal Christmas Biryani Bucket"
+                  fill
+                  className="object-cover"
+                />
+                <div className="absolute left-2 top-2 h-10 w-10 overflow-hidden rounded-full border-2 border-amber-300 bg-[#C80815] shadow-lg">
+                  <Image
+                    src="/images/jc-icon.png"
+                    alt="Jessy Caterers Official Logo"
+                    fill
+                    className="object-cover"
+                  />
                 </div>
               </motion.div>
 
