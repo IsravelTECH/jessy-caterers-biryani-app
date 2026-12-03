@@ -89,6 +89,51 @@ export function FullPageChristmasDecor() {
           <circle cx="40" cy="105" r="3" fill="#ef4444" />
         </svg>
       </motion.div>
+
+      {/* Cheerful Waving Santa Claus (Full Customer Page Companion) */}
+      <motion.div
+        animate={{ y: [0, -8, 0], rotate: [-2, 2, -2] }}
+        transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute bottom-2 left-28 hidden opacity-45 sm:block lg:left-36"
+      >
+        <svg width="86" height="106" viewBox="0 0 90 110" fill="none">
+          {/* Santa Boots */}
+          <rect x="28" y="92" width="13" height="10" rx="3" fill="#1c1917" />
+          <rect x="49" y="92" width="13" height="10" rx="3" fill="#1c1917" />
+          {/* Santa Red Coat */}
+          <path d="M24 54 Q45 48 66 54 L70 92 L20 92 Z" fill="#C80815" />
+          {/* White Fur Trim */}
+          <rect x="20" y="86" width="50" height="7" rx="3.5" fill="#ffffff" />
+          {/* Gold Belt */}
+          <rect x="22" y="72" width="46" height="6" fill="#1c1917" />
+          <rect x="39" y="70" width="12" height="10" rx="2" stroke="#F5C451" strokeWidth="2.5" fill="none" />
+          {/* Waving Left Arm */}
+          <motion.g
+            animate={{ rotate: [0, -18, 0] }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+            style={{ transformOrigin: '24px 58px' }}
+          >
+            <path d="M24 58 L8 42" stroke="#C80815" strokeWidth="10" strokeLinecap="round" />
+            <circle cx="7" cy="40" r="5.5" fill="#ffffff" />
+          </motion.g>
+          {/* Right Arm */}
+          <path d="M66 58 L78 72" stroke="#C80815" strokeWidth="10" strokeLinecap="round" />
+          <circle cx="79" cy="73" r="5" fill="#ffffff" />
+          {/* Santa Head */}
+          <circle cx="45" cy="36" r="14" fill="#fed7aa" />
+          {/* Eyes */}
+          <circle cx="40" cy="33" r="1.8" fill="#1c1917" />
+          <circle cx="50" cy="33" r="1.8" fill="#1c1917" />
+          {/* Rosy Nose */}
+          <circle cx="45" cy="37" r="2.5" fill="#f87171" />
+          {/* Fluffy Beard */}
+          <path d="M31 39 Q45 60 59 39 Q55 54 45 55 Q35 54 31 39 Z" fill="#ffffff" />
+          {/* Santa Hat */}
+          <path d="M30 28 Q45 6 62 28 Z" fill="#C80815" />
+          <rect x="29" y="25" width="32" height="6" rx="3" fill="#ffffff" />
+          <circle cx="62" cy="18" r="4.5" fill="#ffffff" />
+        </svg>
+      </motion.div>
     </div>
   );
 }

@@ -82,6 +82,50 @@ export function ChristmasBannerBackdrop() {
         className="absolute left-0 top-0 h-0.5 w-28 -rotate-12 bg-gradient-to-r from-transparent via-amber-200 to-white shadow-[0_0_12px_#fde047]"
       />
 
+      {/* Flying Santa Claus & Reindeer Sleigh across Banner Sky */}
+      <motion.div
+        initial={{ x: '-220px', y: 36 }}
+        animate={{
+          x: ['-220px', '110vw'],
+          y: [38, 16, 44, 20],
+        }}
+        transition={{
+          duration: 18,
+          repeat: Infinity,
+          ease: 'linear',
+        }}
+        className="absolute left-0 top-4 z-10 flex items-center gap-1 opacity-85"
+      >
+        {/* Golden Stardust Trail */}
+        <div className="h-1 w-24 rounded-full bg-gradient-to-r from-transparent via-amber-300/60 to-amber-200 blur-[1px]" />
+        {/* Santa Sleigh & Reindeer SVG */}
+        <svg width="150" height="54" viewBox="0 0 150 54" fill="none">
+          {/* Sleigh runners */}
+          <path d="M8 44 Q24 50 48 44 L54 38" stroke="#F5C451" strokeWidth="2.5" strokeLinecap="round" />
+          {/* Red Sleigh Body */}
+          <path d="M12 28 L46 28 L52 38 L14 40 Z" fill="#C80815" stroke="#F5C451" strokeWidth="1.5" />
+          {/* Gift sack */}
+          <circle cx="22" cy="24" r="7" fill="#15803d" />
+          {/* Santa in Sleigh */}
+          <circle cx="36" cy="22" r="5.5" fill="#fed7aa" />
+          <path d="M30 19 Q36 10 42 19 Z" fill="#C80815" />
+          <circle cx="42" cy="15" r="2" fill="#ffffff" />
+          <path d="M32 25 Q36 30 40 25" fill="#ffffff" />
+          {/* Reins */}
+          <path d="M46 28 L108 30" stroke="#F5C451" strokeWidth="1" strokeDasharray="3 2" />
+          {/* Reindeer 1 */}
+          <ellipse cx="86" cy="34" rx="10" ry="5" fill="#92400e" />
+          <circle cx="96" cy="28" r="4" fill="#92400e" />
+          <circle cx="100" cy="28" r="1.8" fill="#ef4444" />
+          <path d="M95 24 L93 18 M97 24 L100 18" stroke="#fde047" strokeWidth="1.5" />
+          {/* Reindeer 2 (Rudolph) */}
+          <ellipse cx="122" cy="32" rx="10" ry="5" fill="#78350f" />
+          <circle cx="132" cy="26" r="4" fill="#78350f" />
+          <circle cx="136" cy="26" r="2.2" fill="#ef4444" />
+          <path d="M131 22 L129 16 M133 22 L136 16" stroke="#fde047" strokeWidth="1.5" />
+        </svg>
+      </motion.div>
+
       {/* Twinkling 4-Point Stars */}
       {TWINKLE_STARS.map((star, idx) => (
         <motion.div
