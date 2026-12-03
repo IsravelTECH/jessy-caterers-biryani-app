@@ -347,7 +347,13 @@ export default function SuperAdminDashboard() {
                       : 'bg-white/5 text-amber-100 hover:bg-white/10'
                   }`}
                 >
-                  {f === 'ALL' ? 'All Areas' : `Area ${f}`}
+                  {f === 'ALL'
+                    ? 'All Locations'
+                    : f === 'A'
+                      ? 'Thirunindravur'
+                      : f === 'B'
+                        ? 'Avadi'
+                        : 'Padi'}
                 </button>
               ))}
             </div>
@@ -369,7 +375,9 @@ export default function SuperAdminDashboard() {
                 {filteredOrders.map((o) => (
                   <tr key={o.id} className="hover:bg-white/5">
                     <td className="px-5 py-3.5 font-bold text-amber-300">{o.orderCode}</td>
-                    <td className="px-5 py-3.5 font-bold">Area {o.areaCode}</td>
+                    <td className="px-5 py-3.5 font-bold">
+                      {o.areaCode === 'A' ? 'Thirunindravur' : o.areaCode === 'B' ? 'Avadi' : 'Padi'}
+                    </td>
                     <td className="px-5 py-3.5">
                       <div>{o.customerName} ({o.customerPhone})</div>
                       {o.customerEmail && (

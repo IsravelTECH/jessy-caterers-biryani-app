@@ -15,7 +15,7 @@ import {
   Gift,
   TreePine,
 } from 'lucide-react';
-import type { AreaAdminInfo } from './AreaAdminSelector';
+import { AREA_LABELS, type AreaAdminInfo } from './AreaAdminSelector';
 
 interface OrderResult {
   order: {
@@ -315,7 +315,7 @@ export function PaymentModal({
                   <div className="border-t border-dashed border-amber-400/25 pt-2 flex justify-between">
                     <span className="text-amber-200/60">Assigned Hub</span>
                     <span className="font-semibold text-white">
-                      Area {orderResult.order.areaCode} — {orderResult.areaAdmin?.adminName}
+                      {AREA_LABELS[orderResult.order.areaCode as 'A' | 'B' | 'C'] || orderResult.order.areaCode} — {orderResult.areaAdmin?.phone}
                     </span>
                   </div>
                   <div className="flex justify-between">

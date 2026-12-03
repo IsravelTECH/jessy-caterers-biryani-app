@@ -9,9 +9,9 @@ import { FestiveParticles } from '@/components/three/FestiveParticles';
 
 const QUICK_ACCOUNTS = [
   { label: 'Super Admin', u: 'superadmin', p: 'jessy@super2026', badge: 'Owner' },
-  { label: 'Area A Admin', u: 'adminA', p: 'adminA@2026', badge: 'Zone A' },
-  { label: 'Area B Admin', u: 'adminB', p: 'adminB@2026', badge: 'Zone B' },
-  { label: 'Area C Admin', u: 'adminC', p: 'adminC@2026', badge: 'Zone C' },
+  { label: 'Thirunindravur Admin', u: 'adminA', p: 'adminA@2026', badge: 'Thirunindravur' },
+  { label: 'Avadi Admin', u: 'adminB', p: 'adminB@2026', badge: 'Avadi' },
+  { label: 'Padi Admin', u: 'adminC', p: 'adminC@2026', badge: 'Padi' },
 ];
 
 export default function LoginPage() {

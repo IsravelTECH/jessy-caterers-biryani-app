@@ -162,15 +162,18 @@ export default function HomePage() {
 
       {/* HERO BANNER SECTION (FULL-BLEED VIDEO) */}
       <section className="relative z-10 min-h-[540px] overflow-hidden border-b border-amber-500/20 sm:min-h-[600px] lg:min-h-[640px]">
-        {/* Full-Banner Background Video (Bright & Crystal Clear) */}
+        {/* Full-Banner Background Video (Bright & Crystal Clear, Slight Zoom Crops Corner Watermark) */}
         <video
           src="/images/gemini_generated_video_8a56f98a.mp4"
           autoPlay
           loop
           muted
           playsInline
-          className="absolute inset-0 h-full w-full object-cover object-center brightness-110 contrast-105"
+          className="absolute inset-0 h-full w-full scale-[1.08] object-cover object-center brightness-110 contrast-105"
         />
+
+        {/* Subtle Bottom-Right Corner Vignette to Ensure Zero Watermark */}
+        <div className="pointer-events-none absolute bottom-0 right-0 h-24 w-44 bg-gradient-to-tl from-[#110707]/90 via-[#110707]/35 to-transparent" />
 
         {/* Light Left-Edge Scrim Only (Keeps Video Bright & Vivid) */}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#110707]/60 via-[#110707]/15 to-transparent" />
@@ -236,7 +239,7 @@ export default function HomePage() {
       >
         <div className="mb-6 text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-amber-300">
-            Instant Booking • Areas A, B & C
+            Instant Booking • Thirunindravur, Avadi &amp; Padi
           </span>
           <h2 className="mt-2 font-serif text-3xl font-bold text-white sm:text-4xl">
             Reserve Your Christmas Buckets
@@ -441,7 +444,7 @@ export default function HomePage() {
               <div className="flex flex-col justify-between space-y-5 lg:col-span-6">
                 <div>
                   <h3 className="mb-4 font-serif text-xl font-bold text-white">
-                    2. Area & Assigned Admin
+                    2. Location &amp; Assigned Hub
                   </h3>
                   <AreaAdminSelector
                     areaAdmins={areaAdmins}

@@ -14,6 +14,12 @@ export interface AreaAdminInfo {
   pincodeRange: string;
 }
 
+export const AREA_LABELS: Record<'A' | 'B' | 'C', string> = {
+  A: 'Thirunindravur',
+  B: 'Avadi',
+  C: 'Padi',
+};
+
 interface AreaAdminSelectorProps {
   areaAdmins: AreaAdminInfo[];
   selectedArea: 'A' | 'B' | 'C';
@@ -31,12 +37,13 @@ export function AreaAdminSelector({
     <div className="space-y-4">
       <div>
         <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-amber-300">
-          Select Your Delivery Area (A, B, or C) *
+          Select Location (Thirunindravur, Avadi, or Padi) *
         </label>
         <div className="grid grid-cols-3 gap-3">
           {(['A', 'B', 'C'] as const).map((code) => {
             const admin = areaAdmins.find((a) => a.areaCode === code);
             const isSelected = selectedArea === code;
+            const cityLabel = AREA_LABELS[code];
             return (
               <motion.button
                 key={code}
@@ -50,16 +57,16 @@ export function AreaAdminSelector({
                     : 'border-white/15 bg-white/5 hover:border-amber-400/40 hover:bg-white/10'
                 }`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-serif text-xl font-extrabold text-white">
-                    Area {code}
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate font-serif text-base font-extrabold text-white sm:text-lg">
+                    {cityLabel}
                   </span>
                   {isSelected && (
-                    <span className="h-2.5 w-2.5 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]" />
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400 shadow-[0_0_10px_#fbbf24]" />
                   )}
                 </div>
                 <p className="mt-1 truncate text-[11px] font-medium text-amber-100/75">
-                  {admin?.zoneName?.split('—')[1]?.trim() || `Zone ${code}`}
+                  {admin?.pincodeRange || 'Pickup / Delivery'}
                 </p>
               </motion.button>
             );
@@ -67,7 +74,7 @@ export function AreaAdminSelector({
         </div>
       </div>
 
-      {/* Dynamic Area Admin Details Card */}
+      {/* Dynamic Location Hub Details Card */}
       <AnimatePresence mode="wait">
         {activeAdmin && (
           <motion.div
@@ -80,14 +87,16 @@ export function AreaAdminSelector({
           >
             <div className="mb-3 flex items-center justify-between border-b border-amber-400/20 pb-2.5">
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#C80815] text-xs font-extrabold text-white">
-                  {activeAdmin.areaCode}
+                <span className="flex h-7 px-2.5 items-center justify-center rounded-lg bg-[#C80815] text-xs font-extrabold text-white">
+                  {AREA_LABELS[activeAdmin.areaCode]}
                 </span>
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-widest text-amber-300">
-                    Assigned Area {activeAdmin.areaCode} Admin
+                    Assigned {AREA_LABELS[activeAdmin.areaCode]} Hub
                   </p>
-                  <p className="text-sm font-bold text-white">{activeAdmin.zoneName}</p>
+                  <p className="text-sm font-bold text-white">
+                    {AREA_LABELS[activeAdmin.areaCode]} Pickup &amp; Delivery
+                  </p>
                 </div>
               </div>
               <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300 border border-emerald-400/30">
@@ -100,9 +109,11 @@ export function AreaAdminSelector({
                 <UserCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                 <div>
                   <span className="block text-[10px] uppercase text-amber-200/60">
-                    Admin Name
+                    Hub Coordinator
                   </span>
-                  <span className="font-semibold">{activeAdmin.adminName}</span>
+                  <span className="font-semibold">
+                    {AREA_LABELS[activeAdmin.areaCode]} Hub ({activeAdmin.adminName.split('—')[0].trim()})
+                  </span>
                 </div>
               </div>
 
@@ -120,7 +131,7 @@ export function AreaAdminSelector({
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                 <div>
                   <span className="block text-[10px] uppercase text-amber-200/60">
-                    Area Hub Address
+                    Hub Address
                   </span>
                   <span className="font-medium leading-relaxed text-amber-100/90">
                     {activeAdmin.address}
@@ -132,7 +143,7 @@ export function AreaAdminSelector({
                 <Compass className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                 <div>
                   <span className="block text-[10px] uppercase text-amber-200/60">
-                    Serviceable Pincodes
+                    Pincode
                   </span>
                   <span className="font-medium text-amber-200/90">
                     {activeAdmin.pincodeRange}
@@ -140,7 +151,7 @@ export function AreaAdminSelector({
                 </div>
               </div>
 
-              {/* Order Deadline & Pickup/Delivery Window (For All Areas) */}
+              {/* Order Deadline & Pickup/Delivery Window (For All Locations) */}
               <div className="mt-1 grid grid-cols-1 gap-2 rounded-xl border border-amber-400/30 bg-black/40 p-3 sm:col-span-2 sm:grid-cols-2">
                 <div className="flex items-start gap-2">
                   <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />

@@ -128,14 +128,14 @@ export default function TrackOrderPage() {
                 <div className="flex items-center gap-2">
                   <MapPin className="h-4 w-4 text-amber-400" />
                   <span>
-                    Area {order.areaCode} • Pincode {order.pincode}
+                    {order.areaCode === 'A' ? 'Thirunindravur' : order.areaCode === 'B' ? 'Avadi' : 'Padi'} • Pincode {order.pincode}
                   </span>
                 </div>
                 {order.areaAdmin && (
                   <div className="flex items-center gap-2 sm:col-span-2">
                     <Phone className="h-4 w-4 text-amber-400" />
                     <span>
-                      Area {order.areaCode} Admin: <strong>{order.areaAdmin.adminName}</strong> ({order.areaAdmin.phone})
+                      {order.areaCode === 'A' ? 'Thirunindravur' : order.areaCode === 'B' ? 'Avadi' : 'Padi'} Hub: <strong>{order.areaAdmin.adminName}</strong> ({order.areaAdmin.phone})
                     </span>
                   </div>
                 )}

@@ -49,24 +49,55 @@ export function FullPageChristmasDecor() {
         </motion.div>
       ))}
 
+      {/* Bottom-Left Decorated Christmas Tree */}
+      <motion.div
+        animate={{ rotate: [-1.2, 1.2, -1.2] }}
+        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+        className="origin-bottom absolute bottom-0 left-2 opacity-50 sm:left-6"
+      >
+        <svg width="115" height="145" viewBox="0 0 120 150" fill="none">
+          <circle cx="60" cy="10" r="4.5" fill="#FDE047" />
+          <polygon points="60,15 32,56 88,56" fill="#15803d" />
+          <polygon points="60,38 22,90 98,90" fill="#166534" />
+          <polygon points="60,68 12,130 108,130" fill="#14532d" />
+          <rect x="52" y="130" width="16" height="20" fill="#451a03" />
+          <circle cx="48" cy="52" r="3" fill="#ef4444" />
+          <circle cx="72" cy="80" r="3.5" fill="#fbbf24" />
+          <circle cx="40" cy="110" r="3.5" fill="#ef4444" />
+          <circle cx="76" cy="112" r="3" fill="#fde047" />
+        </svg>
+      </motion.div>
+
+      {/* Bottom-Right Decorated Christmas Tree (Next to Gift Box) */}
+      <motion.div
+        animate={{ rotate: [1, -1, 1] }}
+        transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
+        className="origin-bottom absolute bottom-0 right-24 hidden opacity-45 md:block"
+      >
+        <svg width="95" height="125" viewBox="0 0 110 150" fill="none">
+          <circle cx="55" cy="10" r="4" fill="#FDE047" />
+          <polygon points="55,14 28,55 82,55" fill="#15803d" />
+          <polygon points="55,38 20,88 90,88" fill="#166534" />
+          <polygon points="55,66 10,128 100,128" fill="#14532d" />
+          <rect x="47" y="128" width="16" height="22" fill="#451a03" />
+          <circle cx="64" cy="76" r="3" fill="#fbbf24" />
+          <circle cx="40" cy="105" r="3" fill="#ef4444" />
+        </svg>
+      </motion.div>
+
       {/* Cheerful Waving Santa Claus (Full Customer Page Companion) */}
       <motion.div
         animate={{ y: [0, -8, 0], rotate: [-2, 2, -2] }}
         transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute bottom-2 left-6 hidden opacity-65 sm:block"
+        className="absolute bottom-2 left-28 hidden opacity-65 sm:block lg:left-32"
       >
         <svg width="86" height="106" viewBox="0 0 90 110" fill="none">
-          {/* Santa Boots */}
           <rect x="28" y="92" width="13" height="10" rx="3" fill="#1c1917" />
           <rect x="49" y="92" width="13" height="10" rx="3" fill="#1c1917" />
-          {/* Santa Red Coat */}
           <path d="M24 54 Q45 48 66 54 L70 92 L20 92 Z" fill="#C80815" />
-          {/* White Fur Trim */}
           <rect x="20" y="86" width="50" height="7" rx="3.5" fill="#ffffff" />
-          {/* Gold Belt */}
           <rect x="22" y="72" width="46" height="6" fill="#1c1917" />
           <rect x="39" y="70" width="12" height="10" rx="2" stroke="#F5C451" strokeWidth="2.5" fill="none" />
-          {/* Waving Left Arm */}
           <motion.g
             animate={{ rotate: [0, -18, 0] }}
             transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
@@ -75,19 +106,13 @@ export function FullPageChristmasDecor() {
             <path d="M24 58 L8 42" stroke="#C80815" strokeWidth="10" strokeLinecap="round" />
             <circle cx="7" cy="40" r="5.5" fill="#ffffff" />
           </motion.g>
-          {/* Right Arm */}
           <path d="M66 58 L78 72" stroke="#C80815" strokeWidth="10" strokeLinecap="round" />
           <circle cx="79" cy="73" r="5" fill="#ffffff" />
-          {/* Santa Head */}
           <circle cx="45" cy="36" r="14" fill="#fed7aa" />
-          {/* Eyes */}
           <circle cx="40" cy="33" r="1.8" fill="#1c1917" />
           <circle cx="50" cy="33" r="1.8" fill="#1c1917" />
-          {/* Rosy Nose */}
           <circle cx="45" cy="37" r="2.5" fill="#f87171" />
-          {/* Fluffy Beard */}
           <path d="M31 39 Q45 60 59 39 Q55 54 45 55 Q35 54 31 39 Z" fill="#ffffff" />
-          {/* Santa Hat */}
           <path d="M30 28 Q45 6 62 28 Z" fill="#C80815" />
           <rect x="29" y="25" width="32" height="6" rx="3" fill="#ffffff" />
           <circle cx="62" cy="18" r="4.5" fill="#ffffff" />
