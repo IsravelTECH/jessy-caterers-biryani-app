@@ -48,6 +48,76 @@ function SteamParticles() {
   );
 }
 
+function ChristmasTree3D({
+  position,
+  scale = 1,
+}: {
+  position: [number, number, number];
+  scale?: number;
+}) {
+  const starRef = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (starRef.current) {
+      starRef.current.rotation.y = clock.getElapsedTime() * 1.4;
+    }
+  });
+
+  return (
+    <group position={position} scale={scale}>
+      {/* Trunk */}
+      <mesh position={[0, 0.15, 0]}>
+        <cylinderGeometry args={[0.08, 0.11, 0.35, 12]} />
+        <meshStandardMaterial color="#5c3a21" roughness={0.85} />
+      </mesh>
+      {/* Bottom Pine Tier */}
+      <mesh position={[0, 0.55, 0]} castShadow>
+        <coneGeometry args={[0.58, 0.72, 16]} />
+        <meshStandardMaterial color="#14532d" roughness={0.65} />
+      </mesh>
+      {/* Middle Pine Tier */}
+      <mesh position={[0, 0.95, 0]} castShadow>
+        <coneGeometry args={[0.44, 0.62, 16]} />
+        <meshStandardMaterial color="#166534" roughness={0.65} />
+      </mesh>
+      {/* Top Pine Tier */}
+      <mesh position={[0, 1.3, 0]} castShadow>
+        <coneGeometry args={[0.28, 0.5, 16]} />
+        <meshStandardMaterial color="#15803d" roughness={0.6} />
+      </mesh>
+      {/* Glowing Star Topper */}
+      <mesh ref={starRef} position={[0, 1.62, 0]}>
+        <octahedronGeometry args={[0.13, 0]} />
+        <meshStandardMaterial
+          color="#fde047"
+          emissive="#f59e0b"
+          emissiveIntensity={1.4}
+          metalness={0.8}
+          roughness={0.15}
+        />
+      </mesh>
+      {/* Tiny Red & Gold Ornaments */}
+      {[
+        [0.28, 0.45, 0.25, '#ef4444'],
+        [-0.25, 0.5, 0.28, '#fbbf24'],
+        [0.18, 0.85, -0.22, '#ef4444'],
+        [-0.18, 0.92, 0.2, '#fbbf24'],
+        [0.08, 1.2, 0.14, '#ffffff'],
+      ].map(([x, y, z, col], idx) => (
+        <mesh key={idx} position={[x as number, y as number, z as number]}>
+          <sphereGeometry args={[0.05, 10, 10]} />
+          <meshStandardMaterial
+            color={col as string}
+            emissive={col as string}
+            emissiveIntensity={0.45}
+            metalness={0.6}
+            roughness={0.2}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function OrbitingStars() {
   const starsRef = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -63,14 +133,14 @@ function OrbitingStars() {
         return (
           <mesh
             key={i}
-            position={[Math.cos(angle) * 1.85, 0.3 + (i % 2) * 0.4, Math.sin(angle) * 1.85]}
+            position={[Math.cos(angle) * 1.9, 0.45 + (i % 2) * 0.35, Math.sin(angle) * 1.9]}
             rotation={[0.4, angle, 0.2]}
           >
-            <octahedronGeometry args={[0.16, 0]} />
+            <octahedronGeometry args={[0.14, 0]} />
             <meshStandardMaterial
               color="#ffd76a"
               emissive="#f59e0b"
-              emissiveIntensity={0.9}
+              emissiveIntensity={0.95}
               metalness={0.8}
               roughness={0.15}
             />
@@ -86,118 +156,119 @@ function BiryaniBucketModel() {
 
   useFrame(({ clock }) => {
     if (bucketRef.current) {
-      bucketRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.35) * 0.25;
+      bucketRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.35) * 0.22;
     }
   });
 
   return (
-    <Float speed={2.2} rotationIntensity={0.25} floatIntensity={0.55}>
-      <group ref={bucketRef} position={[0, -0.25, 0]}>
-        {/* Main Crimson Bucket Body */}
-        <mesh position={[0, 0, 0]} castShadow>
-          <cylinderGeometry args={[1.18, 0.86, 1.85, 48]} />
-          <meshStandardMaterial
-            color="#C80815"
-            roughness={0.28}
-            metalness={0.22}
-          />
-        </mesh>
+    <group position={[0, -0.3, 0]}>
+      {/* Festive 3D Christmas Trees flanking the Bucket */}
+      <ChristmasTree3D position={[-1.85, -0.85, -0.45]} scale={0.95} />
+      <ChristmasTree3D position={[1.85, -0.85, -0.35]} scale={0.85} />
 
-        {/* Gold Decorative Band */}
-        <mesh position={[0, 0.15, 0]}>
-          <cylinderGeometry args={[1.08, 1.01, 0.38, 48, 1, true]} />
-          <meshStandardMaterial
-            color="#D4AF37"
-            metalness={0.88}
-            roughness={0.2}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
+      {/* Festive Gift Boxes near base */}
+      <mesh position={[-1.25, -0.78, 0.55]} rotation={[0, 0.35, 0]}>
+        <boxGeometry args={[0.34, 0.3, 0.34]} />
+        <meshStandardMaterial color="#b91c1c" roughness={0.35} />
+      </mesh>
+      <mesh position={[1.3, -0.8, 0.5]} rotation={[0, -0.4, 0]}>
+        <boxGeometry args={[0.3, 0.26, 0.3]} />
+        <meshStandardMaterial color="#D4AF37" metalness={0.75} roughness={0.25} />
+      </mesh>
 
-        {/* Top Gold Rim */}
-        <mesh position={[0, 0.93, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[1.19, 0.06, 20, 64]} />
-          <meshStandardMaterial color="#F5C451" metalness={0.9} roughness={0.18} />
-        </mesh>
-
-        {/* Bottom Gold Rim */}
-        <mesh position={[0, -0.92, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.87, 0.05, 16, 48]} />
-          <meshStandardMaterial color="#D4AF37" metalness={0.9} roughness={0.2} />
-        </mesh>
-
-        {/* Gold Bucket Handle */}
-        <mesh position={[0, 0.85, 0]} rotation={[0, 0, 0]}>
-          <torusGeometry args={[1.24, 0.035, 12, 48, Math.PI]} />
-          <meshStandardMaterial color="#F5C451" metalness={0.92} roughness={0.18} />
-        </mesh>
-
-        {/* Saffron Biryani Mound */}
-        <mesh position={[0, 0.82, 0]} scale={[1, 0.42, 1]}>
-          <sphereGeometry args={[1.08, 32, 24]} />
-          <meshStandardMaterial
-            color="#e59a24"
-            roughness={0.72}
-            metalness={0.05}
-          />
-        </mesh>
-
-        {/* Spice & Garnish Accents on Top */}
-        {[
-          [0.35, 1.06, 0.25, '#15803d'],
-          [-0.38, 1.04, 0.18, '#b91c1c'],
-          [0.1, 1.12, -0.32, '#fef08a'],
-          [-0.2, 1.08, -0.25, '#166534'],
-          [0.45, 0.98, -0.2, '#facc15'],
-        ].map(([x, y, z, col], i) => (
-          <mesh key={i} position={[x as number, y as number, z as number]}>
-            <dodecahedronGeometry args={[0.1, 0]} />
-            <meshStandardMaterial color={col as string} roughness={0.4} />
+      <Float speed={2.2} rotationIntensity={0.22} floatIntensity={0.5}>
+        <group ref={bucketRef}>
+          {/* Main Crimson Bucket Body */}
+          <mesh position={[0, 0, 0]} castShadow>
+            <cylinderGeometry args={[1.18, 0.86, 1.85, 48]} />
+            <meshStandardMaterial color="#C80815" roughness={0.28} metalness={0.22} />
           </mesh>
-        ))}
 
-        {/* Rising Steam */}
-        <SteamParticles />
+          {/* Gold Decorative Band */}
+          <mesh position={[0, 0.15, 0]}>
+            <cylinderGeometry args={[1.08, 1.01, 0.38, 48, 1, true]} />
+            <meshStandardMaterial
+              color="#D4AF37"
+              metalness={0.88}
+              roughness={0.2}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
 
-        {/* Orbiting Christmas Stars */}
-        <OrbitingStars />
-      </group>
-    </Float>
+          {/* Top Gold Rim */}
+          <mesh position={[0, 0.93, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[1.19, 0.06, 20, 64]} />
+            <meshStandardMaterial color="#F5C451" metalness={0.9} roughness={0.18} />
+          </mesh>
+
+          {/* Bottom Gold Rim */}
+          <mesh position={[0, -0.92, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.87, 0.05, 16, 48]} />
+            <meshStandardMaterial color="#D4AF37" metalness={0.9} roughness={0.2} />
+          </mesh>
+
+          {/* Gold Bucket Handle */}
+          <mesh position={[0, 0.85, 0]}>
+            <torusGeometry args={[1.24, 0.035, 12, 48, Math.PI]} />
+            <meshStandardMaterial color="#F5C451" metalness={0.92} roughness={0.18} />
+          </mesh>
+
+          {/* Saffron Biryani Mound */}
+          <mesh position={[0, 0.82, 0]} scale={[1, 0.42, 1]}>
+            <sphereGeometry args={[1.08, 32, 24]} />
+            <meshStandardMaterial color="#e59a24" roughness={0.72} metalness={0.05} />
+          </mesh>
+
+          {/* Spice & Garnish Accents */}
+          {[
+            [0.35, 1.06, 0.25, '#15803d'],
+            [-0.38, 1.04, 0.18, '#b91c1c'],
+            [0.1, 1.12, -0.32, '#fef08a'],
+            [-0.2, 1.08, -0.25, '#166534'],
+            [0.45, 0.98, -0.2, '#facc15'],
+          ].map(([x, y, z, col], i) => (
+            <mesh key={i} position={[x as number, y as number, z as number]}>
+              <dodecahedronGeometry args={[0.1, 0]} />
+              <meshStandardMaterial color={col as string} roughness={0.4} />
+            </mesh>
+          ))}
+
+          <SteamParticles />
+          <OrbitingStars />
+        </group>
+      </Float>
+    </group>
   );
 }
 
 export function BiryaniBucket3D() {
   return (
     <div className="relative h-[380px] w-full sm:h-[440px] lg:h-[500px]">
-      {/* Radial glow behind bucket */}
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <div className="h-72 w-72 rounded-full bg-gradient-to-tr from-[#C80815]/40 via-amber-500/25 to-emerald-600/20 blur-3xl" />
+        <div className="h-72 w-72 rounded-full bg-gradient-to-tr from-[#C80815]/40 via-amber-500/25 to-emerald-600/25 blur-3xl" />
       </div>
 
       <Canvas
-        camera={{ position: [0, 1.35, 4.35], fov: 42 }}
+        camera={{ position: [0, 1.35, 4.8], fov: 42 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: true }}
       >
-        <ambientLight intensity={0.75} />
-        <directionalLight position={[4, 6, 4]} intensity={1.8} color="#fff5db" />
+        <ambientLight intensity={0.8} />
+        <directionalLight position={[4, 6, 4]} intensity={1.85} color="#fff5db" />
         <pointLight position={[-4, 2, -3]} intensity={1.2} color="#ff4d4d" />
-        <pointLight position={[0, -2, 3]} intensity={0.8} color="#f59e0b" />
+        <pointLight position={[0, -2, 3]} intensity={0.9} color="#f59e0b" />
 
         <BiryaniBucketModel />
 
-        <Sparkles
-          count={48}
-          scale={5}
-          size={2.8}
-          speed={0.45}
-          color="#ffd76a"
-        />
+        {/* Golden Christmas Sparkles */}
+        <Sparkles count={45} scale={5.5} size={2.8} speed={0.45} color="#ffd76a" />
+        {/* Falling 3D Snowflakes */}
+        <Sparkles count={60} scale={6.5} size={2.2} speed={0.7} color="#ffffff" />
 
         <ContactShadows
-          position={[0, -1.6, 0]}
+          position={[0, -1.55, 0]}
           opacity={0.55}
-          scale={7}
+          scale={8}
           blur={2.4}
           far={4}
           color="#000000"
@@ -207,14 +278,14 @@ export function BiryaniBucket3D() {
           enableZoom={false}
           enablePan={false}
           autoRotate
-          autoRotateSpeed={1.1}
+          autoRotateSpeed={0.95}
           minPolarAngle={Math.PI / 3.2}
           maxPolarAngle={Math.PI / 2.1}
         />
       </Canvas>
 
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-amber-400/30 bg-black/50 px-3.5 py-1 text-[11px] font-medium text-amber-200/90 backdrop-blur-md">
-        Drag to rotate 3D Bucket • Christmas Special
+      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-amber-400/30 bg-black/55 px-3.5 py-1 text-[11px] font-medium text-amber-200/90 backdrop-blur-md">
+        Drag to rotate 3D Bucket & Christmas Trees • Serves 7–8
       </div>
     </div>
   );

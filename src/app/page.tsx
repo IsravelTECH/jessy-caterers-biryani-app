@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
 import { FestiveParticles } from '@/components/three/FestiveParticles';
+import { ChristmasLights } from '@/components/customer/ChristmasLights';
 import { BucketContentsShowcase } from '@/components/customer/BucketContentsShowcase';
 import { LiveInventoryGauge } from '@/components/customer/LiveInventoryGauge';
 import {
@@ -144,6 +145,7 @@ export default function HomePage() {
     <div className="relative min-h-screen overflow-hidden">
       <FestiveParticles />
       <Navbar />
+      <ChristmasLights />
 
       {/* HERO SECTION */}
       <section className="relative z-10 mx-auto max-w-7xl px-4 pb-10 pt-8 sm:px-6 lg:px-8 lg:pt-14">
@@ -169,9 +171,10 @@ export default function HomePage() {
             <p className="mt-4 max-w-xl text-base leading-relaxed text-amber-100/80 sm:text-lg">
               Celebrate Christmas with{' '}
               <strong className="text-white">Jessy Caterers</strong>. Every
-              signature bucket is packed hot with{' '}
+              signature bucket serves{' '}
+              <strong className="text-emerald-300">7 to 8 members</strong> and is packed hot with{' '}
               <span className="text-amber-300 font-semibold">
-                Biryani, Onion Raita, Brinjal Gravy & Crispy Chicken 65
+                Biryani, Onion Raita, Brinjal Gravy &amp; Crispy Chicken 65
               </span>
               . Order as many buckets as you wish!
             </p>
@@ -321,7 +324,10 @@ export default function HomePage() {
                         Number of Buckets
                       </span>
                       <span className="text-[11px] text-amber-100/65">
-                        No per-user limit • Order as many as you want
+                        1 Bucket serves 7–8 members •{' '}
+                        <strong className="text-emerald-300">
+                          Feeds ~{quantity * 7}–{quantity * 8} people
+                        </strong>
                       </span>
                     </div>
                     <div className="flex items-center gap-2">

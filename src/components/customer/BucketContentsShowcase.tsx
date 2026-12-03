@@ -58,6 +58,9 @@ export function BucketContentsShowcase() {
           <h2 className="mt-2 font-serif text-3xl font-bold text-white sm:text-4xl">
             4 Royal Delicacies in <span className="gold-shimmer">1 Festive Bucket</span>
           </h2>
+          <p className="mt-2 inline-flex items-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-200">
+            🎄 Generous Family Feast • 1 Bucket Serves 7–8 Members
+          </p>
         </div>
         <p className="max-w-md text-sm text-amber-100/70">
           Crafted fresh for Christmas by Jessy Caterers. Order as many buckets as your celebration needs — zero per-user limit.
