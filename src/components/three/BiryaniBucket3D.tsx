@@ -1,19 +1,23 @@
 'use client';
 
-import React, { useRef, useMemo, useEffect, useState } from 'react';
+import React, { useRef, useMemo, useEffect } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Float, Sparkles, OrbitControls, ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 
 function useBucketBrandTexture() {
-  const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
+  const texture = useMemo(() => {
+    if (typeof document === 'undefined') return null;
 
-  useEffect(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 2048;
     canvas.height = 768;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    if (!ctx) return null;
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
 
     const drawLabel = (logoImg?: HTMLImageElement) => {
       // Rich Crimson Bucket Background
@@ -35,7 +39,6 @@ function useBucketBrandTexture() {
       centers.forEach((cx) => {
         ctx.save();
 
-        // Gold Emblem Ring
         const logoY = 260;
         const radius = 128;
 
@@ -62,6 +65,11 @@ function useBucketBrandTexture() {
             radius * 2
           );
           ctx.restore();
+        } else {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.textAlign = 'center';
+          ctx.font = 'italic bold 96px Georgia, serif';
+          ctx.fillText('JC', cx, logoY + 32);
         }
 
         // Brand Name: JESSY CATERERS
@@ -94,19 +102,25 @@ function useBucketBrandTexture() {
         ctx.restore();
       });
 
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 8;
       tex.needsUpdate = true;
-      setTexture(tex);
     };
 
-    const img = new Image();
+    // Draw immediately synchronously so texture is never blank/white
+    drawLabel(undefined);
+
+    const img = new window.Image();
     img.crossOrigin = 'anonymous';
     img.src = '/images/jc-icon.png';
     img.onload = () => drawLabel(img);
-    img.onerror = () => drawLabel(undefined);
+
+    return tex;
   }, []);
+
+  useEffect(() => {
+    return () => {
+      texture?.dispose();
+    };
+  }, [texture]);
 
   return texture;
 }
