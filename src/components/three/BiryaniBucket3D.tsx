@@ -356,6 +356,200 @@ function ChristmasTree3D({
   );
 }
 
+function useSideDishTextures() {
+  const textures = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+
+    const makeTex = (drawFn: (ctx: CanvasRenderingContext2D) => void) => {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      if (ctx) drawFn(ctx);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.needsUpdate = true;
+      return t;
+    };
+
+    // 1. Brinjal Pachadi (rich dark tamarind-sesame masala with brinjal chunks & curry leaves)
+    const brinjal = makeTex((ctx) => {
+      ctx.fillStyle = '#4a1d0d';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 65; i++) {
+        ctx.fillStyle = i % 3 === 0 ? '#7c2d12' : i % 3 === 1 ? '#3b1509' : '#9a3412';
+        ctx.beginPath();
+        ctx.arc(
+          30 + ((i * 53) % 196),
+          30 + ((i * 89) % 196),
+          8 + (i % 10),
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.ellipse(120, 110, 14, 6, 0.5, 0, Math.PI * 2);
+      ctx.ellipse(145, 130, 12, 5, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 2. Bread Halwa (golden caramelized amber halwa with cashews & raisins)
+    const halwa = makeTex((ctx) => {
+      const g = ctx.createRadialGradient(128, 128, 15, 128, 128, 128);
+      g.addColorStop(0, '#f59e0b');
+      g.addColorStop(1, '#b45309');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 80; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#fbbf24' : '#d97706';
+        ctx.beginPath();
+        ctx.arc(24 + ((i * 47) % 208), 24 + ((i * 73) % 208), 6 + (i % 6), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Cashews
+      ctx.fillStyle = '#fef3c7';
+      [
+        [105, 110, 0.4],
+        [145, 125, -0.5],
+        [125, 150, 0.9],
+      ].forEach(([x, y, r]) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(r);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 13, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+      // Raisins
+      ctx.fillStyle = '#581c0c';
+      [
+        [135, 95],
+        [100, 140],
+        [155, 145],
+      ].forEach(([x, y]) => {
+        ctx.beginPath();
+        ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    });
+
+    // 3. Onion Raita (creamy white curd with red onions, green coriander & chili powder)
+    const raita = makeTex((ctx) => {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 55; i++) {
+        ctx.fillStyle = i % 3 === 0 ? '#9333ea' : '#be185d';
+        ctx.fillRect(35 + ((i * 41) % 186), 35 + ((i * 67) % 186), 7, 5);
+      }
+      for (let i = 0; i < 28; i++) {
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.arc(40 + ((i * 59) % 176), 40 + ((i * 83) % 176), 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(128, 128, 7, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // 4. Chicken 65 (fiery crispy red boneless pieces & curry leaves)
+    const chicken65 = makeTex((ctx) => {
+      ctx.fillStyle = '#7f1d1d';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 48; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#dc2626' : '#b91c1c';
+        ctx.beginPath();
+        ctx.arc(32 + ((i * 53) % 192), 32 + ((i * 79) % 192), 14 + (i % 7), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#15803d';
+      [
+        [95, 105, 0.3],
+        [150, 120, -0.6],
+        [120, 155, 0.8],
+      ].forEach(([x, y, r]) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(r);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 12, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    });
+
+    return { brinjal, halwa, raita, chicken65 };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (!textures) return;
+      textures.brinjal.dispose();
+      textures.halwa.dispose();
+      textures.raita.dispose();
+      textures.chicken65.dispose();
+    };
+  }, [textures]);
+
+  return textures;
+}
+
+function SideDishBowls3D() {
+  const textures = useSideDishTextures();
+  const groupRef = useRef<THREE.Group>(null);
+
+  useFrame(({ clock }) => {
+    if (!groupRef.current) return;
+    const t = clock.getElapsedTime();
+    groupRef.current.children.forEach((child, i) => {
+      child.position.y = -0.95 + Math.sin(t * 2.1 + i * 1.1) * 0.055;
+      child.rotation.y = t * 0.35 + i;
+    });
+  });
+
+  const bowls = [
+    { pos: [-1.18, -0.95, 1.05] as [number, number, number], tex: textures?.brinjal, isPile: false },
+    { pos: [-0.42, -0.95, 1.32] as [number, number, number], tex: textures?.halwa, isPile: true },
+    { pos: [0.42, -0.95, 1.32] as [number, number, number], tex: textures?.raita, isPile: false },
+    { pos: [1.18, -0.95, 1.05] as [number, number, number], tex: textures?.chicken65, isPile: true },
+  ];
+
+  return (
+    <group ref={groupRef}>
+      {bowls.map((b, idx) => (
+        <group key={idx} position={b.pos}>
+          {/* Sleek Dark Ceramic Bowl */}
+          <mesh castShadow>
+            <cylinderGeometry args={[0.31, 0.19, 0.22, 28]} />
+            <meshStandardMaterial color="#171312" roughness={0.28} metalness={0.35} />
+          </mesh>
+          {/* Gold Bowl Rim */}
+          <mesh position={[0, 0.11, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.31, 0.015, 10, 32]} />
+            <meshStandardMaterial color="#D4AF37" metalness={0.8} roughness={0.2} />
+          </mesh>
+          {/* Food Surface / Mound inside Bowl */}
+          {b.isPile ? (
+            <mesh position={[0, 0.08, 0]} scale={[1, 0.45, 1]}>
+              <sphereGeometry args={[0.28, 24, 16]} />
+              <meshStandardMaterial map={b.tex ?? undefined} roughness={0.8} />
+            </mesh>
+          ) : (
+            <mesh position={[0, 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <circleGeometry args={[0.285, 28]} />
+              <meshStandardMaterial map={b.tex ?? undefined} roughness={0.65} />
+            </mesh>
+          )}
+        </group>
+      ))}
+    </group>
+  );
+}
+
 function OrbitingStars() {
   const starsRef = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -412,6 +606,9 @@ function BiryaniBucketModel() {
         <boxGeometry args={[0.3, 0.26, 0.3]} />
         <meshStandardMaterial color="#D4AF37" metalness={0.75} roughness={0.25} />
       </mesh>
+
+      {/* 4 Animated 3D Side Dish Bowls (Brinjal Pachadi, Bread Halwa, Onion Raita, Chicken 65) */}
+      <SideDishBowls3D />
 
       <Float speed={2.4} rotationIntensity={0.2} floatIntensity={0.5}>
         <group ref={bucketRef}>
@@ -514,13 +711,8 @@ export function BiryaniBucket3D() {
         />
       </Canvas>
 
-      <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 flex-col items-center gap-1.5">
-        <div className="whitespace-nowrap rounded-full border border-amber-400/40 bg-black/70 px-4 py-1 text-[11px] font-bold text-amber-200 backdrop-blur-md">
-          🎄 Biryani • Onion Raita • Brinjal Pachadi • Chicken 65 • Bread Halwa
-        </div>
-        <div className="whitespace-nowrap rounded-full border border-emerald-400/30 bg-emerald-950/75 px-3.5 py-0.5 text-[10px] font-semibold text-emerald-200 backdrop-blur-md">
-          Drag to rotate 360° 3D Bucket • Serves 7–8 Members
-        </div>
+      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-emerald-400/30 bg-emerald-950/75 px-4 py-1 text-[10px] font-semibold text-emerald-200 backdrop-blur-md">
+        Drag to rotate 360° 3D Bucket • Serves 7–8 Members
       </div>
     </div>
   );
