@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model UserAccount {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  passwordHash String
+  role         String   // "SUPER_ADMIN" | "ADMIN"
+  areaCode     String?  // "A" | "B" | "C" | null
+  displayName  String
+  createdAt    DateTime @default(now())
+}
+
+model AreaAdmin {
+  id           String   @id @default(cuid())
+  areaCode     String   @unique // "A", "B", "C"
+  zoneName     String
+  adminName    String
+  phone        String
+  address      String
+  pincodeRange String
+  updatedAt    DateTime @updatedAt
+}
+
+model CampaignConfig {
+  id          String   @id @default("christmas-2026")
+  title       String   @default("Jessy Caterers Christmas Biryani Bucket")
+  maxBuckets  Int      @default(2000)
+  bucketPrice Int      @default(999)
+  updatedAt   DateTime @updatedAt
+}
+
+model Order {
+  id                String   @id @default(cuid())
+  orderCode         String   @unique
+  customerName      String
+  customerPhone     String
+  address           String
+  pincode           String
+  areaCode          String   // "A" | "B" | "C"
+  quantity          Int
+  unitPrice         Int
+  totalAmount       Int
+  paymentMethod     String   // "UPI" | "CARD" | "COD"
+  paymentStatus     String   // "PAID" | "PENDING" | "REFUNDED"
+  status            String   // "CONFIRMED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "PENDING_SUPER_ADMIN_APPROVAL" | "REJECTED"
+  isOverflowRequest Boolean  @default(false)
+  overflowBuckets   Int      @default(0)
+  superAdminNote    String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}

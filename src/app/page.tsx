@@ -1,69 +1,424 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import React, { useEffect, useState, useCallback } from 'react';
+import dynamic from 'next/dynamic';
+import { motion } from 'framer-motion';
+import confetti from 'canvas-confetti';
+import {
+  Sparkles,
+  Plus,
+  Minus,
+  ShoppingBag,
+  ArrowDown,
+  AlertCircle,
+} from 'lucide-react';
+import { Navbar } from '@/components/shared/Navbar';
+import { FestiveParticles } from '@/components/three/FestiveParticles';
+import { BucketContentsShowcase } from '@/components/customer/BucketContentsShowcase';
+import { LiveInventoryGauge } from '@/components/customer/LiveInventoryGauge';
+import {
+  AreaAdminSelector,
+  type AreaAdminInfo,
+} from '@/components/customer/AreaAdminSelector';
+import { PaymentModal } from '@/components/customer/PaymentModal';
+
+const BiryaniBucket3D = dynamic(
+  () =>
+    import('@/components/three/BiryaniBucket3D').then((m) => m.BiryaniBucket3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[380px] w-full items-center justify-center rounded-3xl border border-amber-400/20 bg-black/30 sm:h-[440px] lg:h-[500px]">
+        <div className="text-center">
+          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
+          <p className="mt-3 text-xs text-amber-200/75">Loading 3D Christmas Bucket...</p>
+        </div>
+      </div>
+    ),
+  }
+);
+
+interface CampaignData {
+  title: string;
+  maxBuckets: number;
+  bucketPrice: number;
+  totalSoldBuckets: number;
+  remainingBuckets: number;
+  isCapReached: boolean;
+}
+
+export default function HomePage() {
+  const [campaign, setCampaign] = useState<CampaignData>({
+    title: 'Jessy Caterers Christmas Biryani Bucket',
+    maxBuckets: 2000,
+    bucketPrice: 999,
+    totalSoldBuckets: 0,
+    remainingBuckets: 2000,
+    isCapReached: false,
+  });
+  const [areaAdmins, setAreaAdmins] = useState<AreaAdminInfo[]>([]);
+  const [selectedArea, setSelectedArea] = useState<'A' | 'B' | 'C'>('A');
+
+  // Form fields
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [address, setAddress] = useState('');
+  const [pincode, setPincode] = useState('');
+  const [quantity, setQuantity] = useState<number>(1);
+  const [formError, setFormError] = useState('');
+
+  // Payment modal & result
+  const [isPaymentOpen, setIsPaymentOpen] = useState(false);
+  const [orderResult, setOrderResult] = useState<any>(null);
+
+  const fetchConfig = useCallback(async () => {
+    try {
+      const res = await fetch('/api/config', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        setCampaign(data.campaign);
+        setAreaAdmins(data.areaAdmins);
+      }
+    } catch (err) {
+      console.error('Failed to load config', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchConfig();
+  }, [fetchConfig]);
+
+  const isOverflow = campaign.totalSoldBuckets + quantity > campaign.maxBuckets;
+
+  const handleOpenPayment = (e: React.FormEvent) => {
+    e.preventDefault();
+    setFormError('');
+    if (!customerName.trim() || !customerPhone.trim() || !address.trim() || !pincode.trim()) {
+      setFormError('Please complete your Name, Phone Number, Address, and Pincode.');
+      return;
+    }
+    if (quantity < 1) {
+      setFormError('Please select at least 1 bucket.');
+      return;
+    }
+    setOrderResult(null);
+    setIsPaymentOpen(true);
+  };
+
+  const handleConfirmPayment = async (paymentMethod: 'UPI' | 'CARD' | 'COD') => {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customerName,
+        customerPhone,
+        address,
+        pincode,
+        areaCode: selectedArea,
+        quantity,
+        paymentMethod,
+      }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      setFormError(data.error || 'Could not place order.');
+      setIsPaymentOpen(false);
+      return null;
+    }
+
+    setOrderResult(data);
+    await fetchConfig();
+
+    confetti({
+      particleCount: data.requiresSuperAdminApproval ? 50 : 120,
+      spread: 80,
+      origin: { y: 0.6 },
+      colors: ['#C80815', '#D4AF37', '#FFFFFF', '#16A34A'],
+    });
+
+    return data;
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <div className="relative min-h-screen overflow-hidden">
+      <FestiveParticles />
+      <Navbar />
+
+      {/* HERO SECTION */}
+      <section className="relative z-10 mx-auto max-w-7xl px-4 pb-10 pt-8 sm:px-6 lg:px-8 lg:pt-14">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+          {/* Left Hero Copy */}
+          <motion.div
+            initial={{ opacity: 0, x: -30 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.65, ease: 'easeOut' }}
+            className="lg:col-span-6"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-[#C80815]/25 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-amber-200 backdrop-blur-md">
+              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+              Christmas Exclusive • Strictly 2,000 Buckets
+            </div>
+
+            <h1 className="mt-5 font-serif text-4xl font-extrabold leading-tight text-white sm:text-5xl lg:text-6xl">
+              The Royal{' '}
+              <span className="gold-shimmer">Christmas Biryani</span>{' '}
+              Bucket
+            </h1>
+
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-amber-100/80 sm:text-lg">
+              Celebrate Christmas with{' '}
+              <strong className="text-white">Jessy Caterers</strong>. Every
+              signature bucket is packed hot with{' '}
+              <span className="text-amber-300 font-semibold">
+                Biryani, Onion Raita, Brinjal Gravy & Crispy Chicken 65
+              </span>
+              . Order as many buckets as you wish!
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              <a
+                href="#order-section"
+                className="group inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#C80815] via-[#E11D48] to-amber-600 px-7 py-4 text-sm font-extrabold text-white shadow-2xl shadow-red-950/70 transition-all hover:scale-[1.03] hover:brightness-110"
+              >
+                <ShoppingBag className="h-4 w-4" />
+                Order Now • ₹{campaign.bucketPrice}/Bucket
+                <ArrowDown className="h-4 w-4 transition-transform group-hover:translate-y-1" />
+              </a>
+
+              <div className="rounded-2xl border border-amber-400/25 bg-white/5 px-5 py-3 backdrop-blur-md">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-amber-300/80">
+                  Live Remaining
+                </span>
+                <span className="font-serif text-xl font-bold text-white">
+                  {campaign.remainingBuckets.toLocaleString()} /{' '}
+                  {campaign.maxBuckets.toLocaleString()}
+                </span>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Right 3D Biryani Bucket */}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.7, delay: 0.15 }}
+            className="lg:col-span-6"
           >
-            Documentation
-          </a>
+            <BiryaniBucket3D />
+          </motion.div>
         </div>
-      </main>
+      </section>
+
+      {/* 4 ITEMS INSIDE 1 BUCKET */}
+      <BucketContentsShowcase />
+
+      {/* ORDER SECTION */}
+      <section
+        id="order-section"
+        className="relative z-10 mx-auto max-w-5xl px-4 pb-24 pt-8 sm:px-6 lg:px-8"
+      >
+        <div className="mb-6 text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-amber-300">
+            Instant Booking • Areas A, B & C
+          </span>
+          <h2 className="mt-2 font-serif text-3xl font-bold text-white sm:text-4xl">
+            Reserve Your Christmas Buckets
+          </h2>
+        </div>
+
+        <div className="space-y-6">
+          <LiveInventoryGauge
+            maxBuckets={campaign.maxBuckets}
+            totalSoldBuckets={campaign.totalSoldBuckets}
+            remainingBuckets={campaign.remainingBuckets}
+            requestedQty={quantity}
+          />
+
+          <motion.form
+            onSubmit={handleOpenPayment}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="glass-card rounded-3xl p-6 sm:p-8"
+          >
+            {formError && (
+              <div className="mb-5 flex items-center gap-2 rounded-xl border border-red-400/50 bg-red-500/20 px-4 py-3 text-xs font-semibold text-red-200">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                {formError}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              {/* Left Column: Customer Info & Unlimited Qty */}
+              <div className="space-y-4 lg:col-span-6">
+                <h3 className="font-serif text-xl font-bold text-white">
+                  1. Customer Details
+                </h3>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amber-200/80">
+                    Full Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="e.g. Johnathan Fernandes"
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-amber-400"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amber-200/80">
+                      Phone Number *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      placeholder="10-digit mobile"
+                      className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-amber-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amber-200/80">
+                      Pincode *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={pincode}
+                      onChange={(e) => setPincode(e.target.value)}
+                      placeholder="e.g. 600102"
+                      className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-amber-400"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amber-200/80">
+                    Delivery Address *
+                  </label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Door No, Street, Landmark..."
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-amber-400"
+                  />
+                </div>
+
+                {/* Unlimited Quantity Picker */}
+                <div className="rounded-2xl border border-amber-400/30 bg-black/35 p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="block text-xs font-bold uppercase tracking-wider text-amber-300">
+                        Number of Buckets
+                      </span>
+                      <span className="text-[11px] text-amber-100/65">
+                        No per-user limit • Order as many as you want
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <input
+                        type="number"
+                        min={1}
+                        value={quantity}
+                        onChange={(e) =>
+                          setQuantity(Math.max(1, parseInt(e.target.value || '1', 10)))
+                        }
+                        className="w-20 rounded-xl border border-amber-400/40 bg-black/60 py-1.5 text-center text-base font-extrabold text-amber-300 outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setQuantity((q) => q + 1)}
+                        className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {[1, 5, 10, 25, 50].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setQuantity(preset)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                          quantity === preset
+                            ? 'bg-amber-400 text-black'
+                            : 'bg-white/10 text-amber-100 hover:bg-white/20'
+                        }`}
+                      >
+                        {preset} {preset === 1 ? 'Bucket' : 'Buckets'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column: Area A/B/C Selector & Live Admin Details */}
+              <div className="flex flex-col justify-between space-y-5 lg:col-span-6">
+                <div>
+                  <h3 className="mb-4 font-serif text-xl font-bold text-white">
+                    2. Area & Assigned Admin
+                  </h3>
+                  <AreaAdminSelector
+                    areaAdmins={areaAdmins}
+                    selectedArea={selectedArea}
+                    onSelect={setSelectedArea}
+                  />
+                </div>
+
+                {/* Order Total & Submit */}
+                <div className="rounded-2xl border border-amber-400/35 bg-gradient-to-r from-[#2b0b0e] to-[#1a0809] p-5">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-amber-100/75">
+                      {quantity} × ₹{campaign.bucketPrice}
+                    </span>
+                    <span className="font-serif text-2xl font-extrabold text-amber-300">
+                      ₹{(quantity * campaign.bucketPrice).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#C80815] via-[#E11D48] to-amber-600 px-6 py-4 text-sm font-extrabold text-white shadow-xl shadow-red-950/60 transition hover:scale-[1.01] hover:brightness-110"
+                  >
+                    <ShoppingBag className="h-4 w-4" />
+                    {isOverflow
+                      ? 'Proceed & Request Super Admin Approval'
+                      : 'Proceed to Payment'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </motion.form>
+        </div>
+      </section>
+
+      <PaymentModal
+        isOpen={isPaymentOpen}
+        onClose={() => setIsPaymentOpen(false)}
+        quantity={quantity}
+        unitPrice={campaign.bucketPrice}
+        isOverflow={isOverflow}
+        onConfirmPayment={handleConfirmPayment}
+        orderResult={orderResult}
+      />
     </div>
   );
 }
