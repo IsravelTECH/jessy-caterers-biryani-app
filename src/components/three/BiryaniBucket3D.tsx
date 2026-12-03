@@ -1,9 +1,115 @@
 'use client';
 
-import React, { useRef, useMemo } from 'react';
+import React, { useRef, useMemo, useEffect, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Float, Sparkles, OrbitControls, ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
+
+function useBucketBrandTexture() {
+  const [texture, setTexture] = useState<THREE.CanvasTexture | null>(null);
+
+  useEffect(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 2048;
+    canvas.height = 768;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const drawLabel = (logoImg?: HTMLImageElement) => {
+      // Rich Crimson Bucket Background
+      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      grad.addColorStop(0, '#D10A18');
+      grad.addColorStop(0.5, '#B30612');
+      grad.addColorStop(1, '#8A030C');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle Gold Top & Bottom Decorative Stripes
+      ctx.fillStyle = '#F5C451';
+      ctx.fillRect(0, 26, canvas.width, 10);
+      ctx.fillRect(0, canvas.height - 36, canvas.width, 10);
+
+      // Draw Front (25% UV) & Back (75% UV) Brand Panels (180 degrees apart)
+      const centers = [canvas.width * 0.25, canvas.width * 0.75];
+
+      centers.forEach((cx) => {
+        ctx.save();
+
+        // Gold Emblem Ring
+        const logoY = 260;
+        const radius = 128;
+
+        ctx.beginPath();
+        ctx.arc(cx, logoY, radius + 12, 0, Math.PI * 2);
+        ctx.fillStyle = '#F5C451';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(cx, logoY, radius + 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#C80815';
+        ctx.fill();
+
+        if (logoImg) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(cx, logoY, radius, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.drawImage(
+            logoImg,
+            cx - radius,
+            logoY - radius,
+            radius * 2,
+            radius * 2
+          );
+          ctx.restore();
+        }
+
+        // Brand Name: JESSY CATERERS
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#FFFDF8';
+        ctx.font = 'bold 76px Georgia, serif';
+        ctx.shadowColor = 'rgba(0,0,0,0.55)';
+        ctx.shadowBlur = 12;
+        ctx.fillText('JESSY CATERERS', cx, 495);
+
+        // Festive Subtitle
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#FDE047';
+        ctx.font = 'bold 34px sans-serif';
+        ctx.fillText('CHRISTMAS BIRYANI BUCKET', cx, 558);
+
+        // Serves 7-8 Pill
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.roundRect(cx - 170, 588, 340, 52, 26);
+        ctx.fill();
+        ctx.strokeStyle = '#F5C451';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.fillText('★ SERVES 7–8 MEMBERS ★', cx, 623);
+
+        ctx.restore();
+      });
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      tex.needsUpdate = true;
+      setTexture(tex);
+    };
+
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = '/images/jc-icon.png';
+    img.onload = () => drawLabel(img);
+    img.onerror = () => drawLabel(undefined);
+  }, []);
+
+  return texture;
+}
 
 function SteamParticles() {
   const groupRef = useRef<THREE.Group>(null);
@@ -64,27 +170,22 @@ function ChristmasTree3D({
 
   return (
     <group position={position} scale={scale}>
-      {/* Trunk */}
       <mesh position={[0, 0.15, 0]}>
         <cylinderGeometry args={[0.08, 0.11, 0.35, 12]} />
         <meshStandardMaterial color="#5c3a21" roughness={0.85} />
       </mesh>
-      {/* Bottom Pine Tier */}
       <mesh position={[0, 0.55, 0]} castShadow>
         <coneGeometry args={[0.58, 0.72, 16]} />
         <meshStandardMaterial color="#14532d" roughness={0.65} />
       </mesh>
-      {/* Middle Pine Tier */}
       <mesh position={[0, 0.95, 0]} castShadow>
         <coneGeometry args={[0.44, 0.62, 16]} />
         <meshStandardMaterial color="#166534" roughness={0.65} />
       </mesh>
-      {/* Top Pine Tier */}
       <mesh position={[0, 1.3, 0]} castShadow>
         <coneGeometry args={[0.28, 0.5, 16]} />
         <meshStandardMaterial color="#15803d" roughness={0.6} />
       </mesh>
-      {/* Glowing Star Topper */}
       <mesh ref={starRef} position={[0, 1.62, 0]}>
         <octahedronGeometry args={[0.13, 0]} />
         <meshStandardMaterial
@@ -95,7 +196,6 @@ function ChristmasTree3D({
           roughness={0.15}
         />
       </mesh>
-      {/* Tiny Red & Gold Ornaments */}
       {[
         [0.28, 0.45, 0.25, '#ef4444'],
         [-0.25, 0.5, 0.28, '#fbbf24'],
@@ -153,6 +253,7 @@ function OrbitingStars() {
 
 function BiryaniBucketModel() {
   const bucketRef = useRef<THREE.Group>(null);
+  const brandTexture = useBucketBrandTexture();
 
   useFrame(({ clock }) => {
     if (bucketRef.current) {
@@ -162,11 +263,9 @@ function BiryaniBucketModel() {
 
   return (
     <group position={[0, -0.3, 0]}>
-      {/* Festive 3D Christmas Trees flanking the Bucket */}
       <ChristmasTree3D position={[-1.85, -0.85, -0.45]} scale={0.95} />
       <ChristmasTree3D position={[1.85, -0.85, -0.35]} scale={0.85} />
 
-      {/* Festive Gift Boxes near base */}
       <mesh position={[-1.25, -0.78, 0.55]} rotation={[0, 0.35, 0]}>
         <boxGeometry args={[0.34, 0.3, 0.34]} />
         <meshStandardMaterial color="#b91c1c" roughness={0.35} />
@@ -176,41 +275,53 @@ function BiryaniBucketModel() {
         <meshStandardMaterial color="#D4AF37" metalness={0.75} roughness={0.25} />
       </mesh>
 
-      <Float speed={2.2} rotationIntensity={0.22} floatIntensity={0.5}>
+      <Float speed={2.2} rotationIntensity={0.18} floatIntensity={0.48}>
         <group ref={bucketRef}>
-          {/* Main Crimson Bucket Body */}
-          <mesh position={[0, 0, 0]} castShadow>
-            <cylinderGeometry args={[1.18, 0.86, 1.85, 48]} />
-            <meshStandardMaterial color="#C80815" roughness={0.28} metalness={0.22} />
-          </mesh>
-
-          {/* Gold Decorative Band */}
-          <mesh position={[0, 0.15, 0]}>
-            <cylinderGeometry args={[1.08, 1.01, 0.38, 48, 1, true]} />
+          {/* Main Crimson Bucket Body with Front & Back Jessy Caterers Logo + Name */}
+          <mesh position={[0, 0, 0]} rotation={[0, -Math.PI / 2, 0]} castShadow>
+            <cylinderGeometry args={[1.18, 0.86, 1.85, 64]} />
             <meshStandardMaterial
-              color="#D4AF37"
-              metalness={0.88}
-              roughness={0.2}
-              side={THREE.DoubleSide}
+              map={brandTexture ?? undefined}
+              color={brandTexture ? '#ffffff' : '#C80815'}
+              roughness={0.32}
+              metalness={0.12}
             />
           </mesh>
 
           {/* Top Gold Rim */}
           <mesh position={[0, 0.93, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[1.19, 0.06, 20, 64]} />
-            <meshStandardMaterial color="#F5C451" metalness={0.9} roughness={0.18} />
+            <meshStandardMaterial
+              color="#F5C451"
+              emissive="#8a6210"
+              emissiveIntensity={0.28}
+              metalness={0.68}
+              roughness={0.22}
+            />
           </mesh>
 
           {/* Bottom Gold Rim */}
           <mesh position={[0, -0.92, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.87, 0.05, 16, 48]} />
-            <meshStandardMaterial color="#D4AF37" metalness={0.9} roughness={0.2} />
+            <meshStandardMaterial
+              color="#F5C451"
+              emissive="#8a6210"
+              emissiveIntensity={0.28}
+              metalness={0.68}
+              roughness={0.22}
+            />
           </mesh>
 
           {/* Gold Bucket Handle */}
           <mesh position={[0, 0.85, 0]}>
             <torusGeometry args={[1.24, 0.035, 12, 48, Math.PI]} />
-            <meshStandardMaterial color="#F5C451" metalness={0.92} roughness={0.18} />
+            <meshStandardMaterial
+              color="#F5C451"
+              emissive="#8a6210"
+              emissiveIntensity={0.25}
+              metalness={0.72}
+              roughness={0.22}
+            />
           </mesh>
 
           {/* Saffron Biryani Mound */}
@@ -253,16 +364,14 @@ export function BiryaniBucket3D() {
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: true }}
       >
-        <ambientLight intensity={0.8} />
-        <directionalLight position={[4, 6, 4]} intensity={1.85} color="#fff5db" />
-        <pointLight position={[-4, 2, -3]} intensity={1.2} color="#ff4d4d" />
+        <ambientLight intensity={0.9} />
+        <directionalLight position={[4, 6, 4]} intensity={1.9} color="#fff5db" />
+        <directionalLight position={[-4, 4, -4]} intensity={1.1} color="#fff5db" />
         <pointLight position={[0, -2, 3]} intensity={0.9} color="#f59e0b" />
 
         <BiryaniBucketModel />
 
-        {/* Golden Christmas Sparkles */}
         <Sparkles count={45} scale={5.5} size={2.8} speed={0.45} color="#ffd76a" />
-        {/* Falling 3D Snowflakes */}
         <Sparkles count={60} scale={6.5} size={2.2} speed={0.7} color="#ffffff" />
 
         <ContactShadows
@@ -278,14 +387,14 @@ export function BiryaniBucket3D() {
           enableZoom={false}
           enablePan={false}
           autoRotate
-          autoRotateSpeed={0.95}
+          autoRotateSpeed={1.25}
           minPolarAngle={Math.PI / 3.2}
           maxPolarAngle={Math.PI / 2.1}
         />
       </Canvas>
 
       <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-amber-400/30 bg-black/55 px-3.5 py-1 text-[11px] font-medium text-amber-200/90 backdrop-blur-md">
-        Drag to rotate 3D Bucket & Christmas Trees • Serves 7–8
+        Drag to rotate 3D Bucket • Front &amp; Back Jessy Caterers Branding
       </div>
     </div>
   );
