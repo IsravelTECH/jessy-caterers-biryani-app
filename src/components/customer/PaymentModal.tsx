@@ -4,18 +4,26 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   CreditCard,
-  QrCode,
   Banknote,
   X,
-  CheckCircle2,
   Clock,
   Sparkles,
   Loader2,
   Home,
   Gift,
   TreePine,
+  ShieldCheck,
+  AlertCircle,
 } from 'lucide-react';
 import { AREA_LABELS, type AreaAdminInfo } from './AreaAdminSelector';
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => {
+      open: () => void;
+    };
+  }
+}
 
 interface OrderResult {
   order: {
@@ -39,6 +47,16 @@ interface OrderResult {
   requiresSuperAdminApproval: boolean;
 }
 
+interface CustomerDetails {
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  address: string;
+  pincode: string;
+  areaCode: 'A' | 'B' | 'C';
+  biryaniType: 'CHICKEN' | 'MUTTON';
+}
+
 interface PaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -46,8 +64,24 @@ interface PaymentModalProps {
   quantity: number;
   unitPrice: number;
   isOverflow: boolean;
+  customer: CustomerDetails;
   onConfirmPayment: (method: 'UPI' | 'CARD' | 'COD') => Promise<OrderResult | null>;
+  onRazorpaySuccess: (result: OrderResult) => void;
   orderResult: OrderResult | null;
+}
+
+function loadRazorpayScript(): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 }
 
 export function PaymentModal({
@@ -57,17 +91,96 @@ export function PaymentModal({
   quantity,
   unitPrice,
   isOverflow,
+  customer,
   onConfirmPayment,
+  onRazorpaySuccess,
   orderResult,
 }: PaymentModalProps) {
-  const [method, setMethod] = useState<'UPI' | 'CARD' | 'COD'>('UPI');
+  const [method, setMethod] = useState<'RAZORPAY' | 'COD'>('RAZORPAY');
   const [submitting, setSubmitting] = useState(false);
+  const [payError, setPayError] = useState('');
   const totalAmount = quantity * unitPrice;
 
   const handlePay = async () => {
+    setPayError('');
     setSubmitting(true);
     try {
-      await onConfirmPayment(method);
+      // Overflow (>1,000) or Cash on Delivery goes directly to order/approval flow
+      if (isOverflow || method === 'COD') {
+        await onConfirmPayment('COD');
+        return;
+      }
+
+      // 1. Load Razorpay Checkout JS
+      const loaded = await loadRazorpayScript();
+      if (!loaded || !window.Razorpay) {
+        setPayError('Failed to load Razorpay Checkout. Please check your internet connection.');
+        return;
+      }
+
+      // 2. Create Razorpay Order on server
+      const createRes = await fetch('/api/razorpay/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ quantity }),
+      });
+      const createData = await createRes.json();
+      if (!createRes.ok) {
+        setPayError(createData.error || 'Could not start Razorpay payment.');
+        return;
+      }
+
+      // 3. Open Razorpay Checkout Popup (Test or Live based on Key ID)
+      const rzp = new window.Razorpay({
+        key: createData.keyId,
+        amount: createData.amount,
+        currency: createData.currency,
+        name: 'Jessy Caterers',
+        description: `${quantity} × Christmas ${customer.biryaniType === 'MUTTON' ? 'Mutton' : 'Chicken'} Biryani Bucket`,
+        image: '/images/jc-icon.png',
+        order_id: createData.razorpayOrderId,
+        prefill: {
+          name: customer.customerName,
+          email: customer.customerEmail,
+          contact: customer.customerPhone,
+        },
+        theme: {
+          color: '#C80815',
+        },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          setSubmitting(true);
+          try {
+            const verifyRes = await fetch('/api/razorpay/verify', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                ...response,
+                ...customer,
+                quantity,
+              }),
+            });
+            const verifyData = await verifyRes.json();
+            if (!verifyRes.ok) {
+              setPayError(verifyData.error || 'Payment verification failed.');
+              return;
+            }
+            onRazorpaySuccess(verifyData);
+          } finally {
+            setSubmitting(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setSubmitting(false);
+          },
+        },
+      });
+
+      rzp.open();
     } finally {
       setSubmitting(false);
     }
@@ -117,80 +230,66 @@ export function PaymentModal({
                   </span>
                 </p>
 
-                {isOverflow && (
-                  <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-500/15 p-3 text-xs text-amber-100">
-                    This order crosses the <strong>1,000-bucket</strong> limit. Choose your preferred payment method — it will be routed to the <strong>Super Admin</strong> for instant Accept / Reject approval.
+                {payError && (
+                  <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-400/50 bg-red-500/20 p-3 text-xs text-red-200">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    <span>{payError}</span>
                   </div>
                 )}
 
-                <div className="mt-5 grid grid-cols-3 gap-3">
-                  {[
-                    { id: 'UPI', label: 'UPI / QR', icon: QrCode },
-                    { id: 'CARD', label: 'Card', icon: CreditCard },
-                    { id: 'COD', label: 'Cash / COD', icon: Banknote },
-                  ].map((item) => {
-                    const Icon = item.icon;
-                    const active = method === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setMethod(item.id as 'UPI' | 'CARD' | 'COD')}
-                        className={`flex flex-col items-center gap-2 rounded-2xl border p-4 text-xs font-bold transition-all ${
-                          active
-                            ? 'border-amber-400 bg-[#C80815]/40 text-white shadow-lg'
-                            : 'border-white/15 bg-white/5 text-amber-100/75 hover:bg-white/10'
-                        }`}
-                      >
-                        <Icon className="h-5 w-5 text-amber-300" />
-                        <span>{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                {isOverflow ? (
+                  <div className="mt-4 rounded-xl border border-amber-400/40 bg-amber-500/15 p-3.5 text-xs text-amber-100">
+                    This order crosses the <strong>1,000-bucket</strong> limit. Submit it to the <strong>Super Admin</strong> for Accept / Reject approval before payment.
+                  </div>
+                ) : (
+                  <div className="mt-5 grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setMethod('RAZORPAY')}
+                      className={`flex flex-col items-center gap-2 rounded-2xl border p-4 text-xs font-bold transition-all ${
+                        method === 'RAZORPAY'
+                          ? 'border-amber-400 bg-[#C80815]/40 text-white shadow-lg'
+                          : 'border-white/15 bg-white/5 text-amber-100/75 hover:bg-white/10'
+                      }`}
+                    >
+                      <CreditCard className="h-5 w-5 text-amber-300" />
+                      <span>Razorpay Online</span>
+                      <span className="text-[10px] font-normal text-amber-200/70">
+                        UPI • Cards • NetBanking
+                      </span>
+                    </button>
 
-                {method === 'UPI' && (
-                  <div className="mt-4 rounded-2xl border border-white/10 bg-black/40 p-4 text-center">
-                    <div className="mx-auto flex h-28 w-28 items-center justify-center rounded-xl bg-white p-2 text-black shadow-inner">
-                      <QrCode className="h-24 w-24 text-[#110707]" />
-                    </div>
-                    <p className="mt-2 text-xs font-semibold text-amber-200">
-                      UPI ID: jessycaterers.xmas@okicici
-                    </p>
-                    <p className="text-[11px] text-amber-100/60">
-                      Scan or click Confirm below to complete instant payment
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setMethod('COD')}
+                      className={`flex flex-col items-center gap-2 rounded-2xl border p-4 text-xs font-bold transition-all ${
+                        method === 'COD'
+                          ? 'border-amber-400 bg-[#C80815]/40 text-white shadow-lg'
+                          : 'border-white/15 bg-white/5 text-amber-100/75 hover:bg-white/10'
+                      }`}
+                    >
+                      <Banknote className="h-5 w-5 text-amber-300" />
+                      <span>Cash / Pay at Hub</span>
+                      <span className="text-[10px] font-normal text-amber-200/70">
+                        Pay on Pickup / Delivery
+                      </span>
+                    </button>
                   </div>
                 )}
 
-                {method === 'CARD' && (
-                  <div className="mt-4 space-y-2.5 rounded-2xl border border-white/10 bg-black/40 p-4 text-xs">
-                    <input
-                      type="text"
-                      defaultValue="4532 •••• •••• 8891"
-                      className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-white outline-none focus:border-amber-400"
-                      placeholder="Card Number"
-                    />
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <input
-                        type="text"
-                        defaultValue="12/28"
-                        className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-white outline-none focus:border-amber-400"
-                        placeholder="MM/YY"
-                      />
-                      <input
-                        type="password"
-                        defaultValue="123"
-                        className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-white outline-none focus:border-amber-400"
-                        placeholder="CVV"
-                      />
-                    </div>
+                {!isOverflow && method === 'RAZORPAY' && (
+                  <div className="mt-4 flex items-center gap-2.5 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-100">
+                    <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-300" />
+                    <span>
+                      Secured by <strong>Razorpay</strong>. Supports GPay, PhonePe, Paytm UPI, Credit/Debit Cards &amp; NetBanking.
+                    </span>
                   </div>
                 )}
 
-                {method === 'COD' && (
+                {!isOverflow && method === 'COD' && (
                   <div className="mt-4 rounded-2xl border border-white/10 bg-black/40 p-4 text-xs text-amber-100/80">
-                    Pay <strong>₹{totalAmount.toLocaleString('en-IN')}</strong> directly to your Area Admin delivery partner upon receiving your hot Christmas Biryani Buckets.
+                    Pay <strong>₹{totalAmount.toLocaleString('en-IN')}</strong> directly at your{' '}
+                    <strong>{AREA_LABELS[customer.areaCode]}</strong> hub or upon delivery.
                   </div>
                 )}
 
@@ -207,15 +306,16 @@ export function PaymentModal({
                     </>
                   ) : isOverflow ? (
                     `Send ${quantity} Bucket Request to Super Admin`
+                  ) : method === 'RAZORPAY' ? (
+                    `Pay ₹${totalAmount.toLocaleString('en-IN')} via Razorpay`
                   ) : (
-                    `Pay ₹${totalAmount.toLocaleString('en-IN')} & Confirm Order`
+                    `Confirm COD Order • ₹${totalAmount.toLocaleString('en-IN')}`
                   )}
                 </button>
               </div>
             ) : (
               /* CHRISTMAS-THEMED PAYMENT CONFIRMATION SCREEN */
               <div className="relative text-center">
-                {/* Twinkling Christmas Fairy Lights Strip */}
                 <div className="mb-4 flex items-center justify-center gap-3">
                   {['#ef4444', '#fbbf24', '#22c55e', '#ffffff', '#ef4444', '#fbbf24', '#22c55e'].map(
                     (c, i) => (
@@ -230,7 +330,6 @@ export function PaymentModal({
                   )}
                 </div>
 
-                {/* Animated Christmas Starburst & Gift Icon */}
                 <motion.div
                   initial={{ scale: 0, rotate: -25 }}
                   animate={{ scale: 1, rotate: 0 }}
@@ -271,7 +370,6 @@ export function PaymentModal({
                   Ticket ID: {orderResult.order.orderCode}
                 </p>
 
-                {/* Festive Boarding-Pass Style Receipt */}
                 <motion.div
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -295,7 +393,8 @@ export function PaymentModal({
                   <div className="flex justify-between">
                     <span className="text-amber-200/60">Christmas Buckets</span>
                     <span className="font-bold text-amber-300">
-                      {orderResult.order.quantity} × {orderResult.order.biryaniType === 'MUTTON' ? 'Mutton' : 'Chicken'} (Feeds ~
+                      {orderResult.order.quantity} ×{' '}
+                      {orderResult.order.biryaniType === 'MUTTON' ? 'Mutton' : 'Chicken'} (Feeds ~
                       {orderResult.order.quantity * 7}–{orderResult.order.quantity * 8})
                     </span>
                   </div>
@@ -315,7 +414,9 @@ export function PaymentModal({
                   <div className="border-t border-dashed border-amber-400/25 pt-2 flex justify-between">
                     <span className="text-amber-200/60">Assigned Hub</span>
                     <span className="font-semibold text-white">
-                      {AREA_LABELS[orderResult.order.areaCode as 'A' | 'B' | 'C'] || orderResult.order.areaCode} — {orderResult.areaAdmin?.phone}
+                      {AREA_LABELS[orderResult.order.areaCode as 'A' | 'B' | 'C'] ||
+                        orderResult.order.areaCode}{' '}
+                      — {orderResult.areaAdmin?.phone}
                     </span>
                   </div>
                   <div className="flex justify-between">

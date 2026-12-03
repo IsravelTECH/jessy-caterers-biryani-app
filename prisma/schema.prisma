@@ -49,8 +49,10 @@ model Order {
   quantity          Int
   unitPrice         Int
   totalAmount       Int
-  paymentMethod     String   // "UPI" | "CARD" | "COD"
+  paymentMethod     String   // "UPI" | "CARD" | "COD" | "RAZORPAY"
   paymentStatus     String   // "PAID" | "PENDING" | "REFUNDED"
+  razorpayOrderId   String?
+  razorpayPaymentId String?
   status            String   // "CONFIRMED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "PENDING_SUPER_ADMIN_APPROVAL" | "REJECTED"
   isOverflowRequest Boolean  @default(false)
   overflowBuckets   Int      @default(0)

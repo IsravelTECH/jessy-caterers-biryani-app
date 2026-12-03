@@ -487,7 +487,26 @@ export default function HomePage() {
         quantity={quantity}
         unitPrice={campaign.bucketPrice}
         isOverflow={isOverflow}
+        customer={{
+          customerName,
+          customerPhone,
+          customerEmail,
+          address,
+          pincode,
+          areaCode: selectedArea,
+          biryaniType,
+        }}
         onConfirmPayment={handleConfirmPayment}
+        onRazorpaySuccess={async (data) => {
+          setOrderResult(data);
+          await fetchConfig();
+          confetti({
+            particleCount: data.requiresSuperAdminApproval ? 50 : 130,
+            spread: 85,
+            origin: { y: 0.6 },
+            colors: ['#C80815', '#D4AF37', '#FFFFFF', '#16A34A'],
+          });
+        }}
         orderResult={orderResult}
       />
       <ChristmasGiftBoxSurprise />

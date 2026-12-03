@@ -1,0 +1,124 @@
+import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
+import { prisma } from '@/lib/prisma';
+
+export async function POST(req: NextRequest) {
+  try {
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    if (!keySecret) {
+      return NextResponse.json({ error: 'Razorpay secret missing' }, { status: 500 });
+    }
+
+    const body = await req.json();
+    const {
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+      customerName,
+      customerPhone,
+      customerEmail,
+      address,
+      pincode,
+      areaCode,
+      biryaniType,
+      quantity,
+    } = body;
+
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return NextResponse.json(
+        { error: 'Missing Razorpay verification parameters.' },
+        { status: 400 }
+      );
+    }
+
+    // Verify HMAC-SHA256 signature
+    const expectedSignature = crypto
+      .createHmac('sha256', keySecret)
+      .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+      .digest('hex');
+
+    if (expectedSignature !== razorpay_signature) {
+      return NextResponse.json(
+        { error: 'Payment signature verification failed.' },
+        { status: 400 }
+      );
+    }
+
+    const qty = Number(quantity);
+    const validBiryaniType = ['CHICKEN', 'MUTTON'].includes(
+      String(biryaniType).toUpperCase()
+    )
+      ? String(biryaniType).toUpperCase()
+      : 'CHICKEN';
+
+    const result = await prisma.$transaction(async (tx) => {
+      const config = await tx.campaignConfig.findUnique({
+        where: { id: 'christmas-2026' },
+      });
+      const maxBuckets = config?.maxBuckets ?? 1000;
+      const unitPrice = config?.bucketPrice ?? 999;
+
+      const activeAgg = await tx.order.aggregate({
+        where: {
+          status: {
+            notIn: ['REJECTED', 'PENDING_SUPER_ADMIN_APPROVAL'],
+          },
+        },
+        _sum: { quantity: true },
+      });
+
+      const currentSold = activeAgg._sum.quantity ?? 0;
+      const projectedTotal = currentSold + qty;
+      const crossesCap = projectedTotal > maxBuckets;
+      const overflowBuckets = crossesCap
+        ? Math.min(qty, projectedTotal - maxBuckets)
+        : 0;
+
+      const count = await tx.order.count();
+      const orderCode = `JC-XMAS-${1001 + count + Math.floor(Math.random() * 90)}`;
+
+      const order = await tx.order.create({
+        data: {
+          orderCode,
+          customerName: String(customerName).trim(),
+          customerPhone: String(customerPhone).trim(),
+          customerEmail: customerEmail ? String(customerEmail).trim() : null,
+          address: String(address).trim(),
+          pincode: String(pincode).trim(),
+          areaCode,
+          biryaniType: validBiryaniType,
+          quantity: qty,
+          unitPrice,
+          totalAmount: qty * unitPrice,
+          paymentMethod: 'RAZORPAY',
+          paymentStatus: 'PAID',
+          razorpayOrderId: razorpay_order_id,
+          razorpayPaymentId: razorpay_payment_id,
+          status: crossesCap ? 'PENDING_SUPER_ADMIN_APPROVAL' : 'CONFIRMED',
+          isOverflowRequest: crossesCap,
+          overflowBuckets,
+        },
+      });
+
+      const areaAdmin = await tx.areaAdmin.findUnique({
+        where: { areaCode },
+      });
+
+      return {
+        order,
+        areaAdmin,
+        requiresSuperAdminApproval: crossesCap,
+        currentSold: crossesCap ? currentSold : projectedTotal,
+        maxBuckets,
+      };
+    });
+
+    return NextResponse.json(result, { status: 201 });
+  } catch (err) {
+    console.error('Razorpay verify error:', err);
+    return NextResponse.json(
+      { error: 'Failed to verify Razorpay payment.' },
+      { status: 500 }
+    );
+  }
+}
