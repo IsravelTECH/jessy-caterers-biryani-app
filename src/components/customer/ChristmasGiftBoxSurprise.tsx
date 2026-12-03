@@ -92,7 +92,7 @@ export function ChristmasGiftBoxSurprise() {
                 <Sparkles className="h-3.5 w-3.5" /> Christmas Gift Unwrapped!
               </div>
 
-              {/* Real Branded Biryani Bucket Showcase with In-Bucket Jessy Caterers Logo & Name */}
+              {/* Real Branded Biryani Bucket Showcase */}
               <motion.div
                 initial={{ y: 24, scale: 0.85 }}
                 animate={{ y: 0, scale: 1 }}
@@ -105,23 +105,6 @@ export function ChristmasGiftBoxSurprise() {
                   fill
                   className="object-cover"
                 />
-                {/* In-Bucket Crest with Logo, Name & Chicken/Mutton */}
-                <div className="pointer-events-none absolute left-1/2 top-[65%] flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-amber-300 bg-gradient-to-b from-[#B30612]/95 to-[#6e0209]/95 p-1 text-center shadow-xl">
-                  <div className="relative h-8 w-8 overflow-hidden rounded-full border border-amber-300 bg-[#C80815]">
-                    <Image
-                      src="/images/jc-icon.png"
-                      alt="Jessy Caterers Official Logo"
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                  <span className="mt-0.5 font-serif text-[8px] font-extrabold leading-tight text-white">
-                    JESSY CATERERS
-                  </span>
-                  <span className="text-[7px] font-bold uppercase text-amber-300">
-                    Chicken &amp; Mutton
-                  </span>
-                </div>
               </motion.div>
 
               <h3 className="font-serif text-2xl font-bold text-white">

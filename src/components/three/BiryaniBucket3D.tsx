@@ -93,27 +93,6 @@ export function BiryaniBucket3D() {
             className="object-cover transition-transform duration-700 hover:scale-105"
           />
 
-          {/* Official Jessy Caterers Logo + Name + Chicken & Mutton Directly Inside the Bucket Emblem */}
-          <div
-            style={{ transform: 'translateZ(25px)' }}
-            className="pointer-events-none absolute left-1/2 top-[65%] flex h-28 w-28 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border-2 border-amber-300/90 bg-gradient-to-b from-[#B30612]/95 to-[#6e0209]/95 p-1.5 text-center shadow-[0_0_24px_rgba(245,196,81,0.55)] sm:h-32 sm:w-32"
-          >
-            <div className="relative h-9 w-9 overflow-hidden rounded-full border border-amber-300 bg-[#C80815] sm:h-10 sm:w-10">
-              <Image
-                src="/images/jc-icon.png"
-                alt="Jessy Caterers Crest"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <span className="mt-1 font-serif text-[10px] font-extrabold leading-tight tracking-wide text-white sm:text-[11px]">
-              JESSY CATERERS
-            </span>
-            <span className="mt-0.5 rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[7px] font-extrabold uppercase tracking-wider text-amber-300 sm:text-[8px]">
-              Chicken &amp; Mutton
-            </span>
-          </div>
-
           {/* Volumetric Hot Fog / Steam Rising from Inside the Real Biryani */}
           {[0, 1, 2, 3, 4, 5].map((i) => (
             <motion.div
