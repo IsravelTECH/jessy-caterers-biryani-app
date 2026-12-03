@@ -139,12 +139,22 @@ function useRealBiryaniTopTexture() {
     img.crossOrigin = 'anonymous';
     img.src = '/images/real-biryani-bucket.jpg';
     img.onload = () => {
-      // Crop the lush biryani rice & chicken pile from the center-top of the photo
-      const sx = img.width * 0.24;
-      const sy = img.height * 0.22;
-      const sw = img.width * 0.52;
-      const sh = img.height * 0.24;
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 1024, 1024);
+      // Crop strictly inside the golden biryani rice & roasted chicken pile (no dark background)
+      const sx = img.width * 0.27;
+      const sy = img.height * 0.29;
+      const sw = img.width * 0.46;
+      const sh = img.height * 0.145;
+
+      // Draw a 2x2 mirrored tile so edges are 100% seamless in all directions
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 1024, 512);
+      ctx.save();
+      ctx.translate(0, 1024);
+      ctx.scale(1, -1);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 1024, 512);
+      ctx.restore();
+
+      tex.wrapS = THREE.MirroredRepeatWrapping;
+      tex.wrapT = THREE.MirroredRepeatWrapping;
       tex.needsUpdate = true;
     };
 
@@ -163,22 +173,28 @@ function useRealBiryaniTopTexture() {
 function RealDisplacedBiryaniMound() {
   const riceTexture = useRealBiryaniTopTexture();
 
-  // Create an organically bumpy 3D mound geometry so the rice & chicken pile has real 3D relief
+  // Create an organically bumpy 3D mound with planar top-down UVs (zero pole seam, zero dark spot)
   const geometry = useMemo(() => {
-    const geo = new THREE.SphereGeometry(1.12, 56, 36, 0, Math.PI * 2, 0, Math.PI * 0.55);
+    const geo = new THREE.SphereGeometry(1.13, 64, 40, 0, Math.PI * 2, 0, Math.PI * 0.52);
     const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const y = pos.getY(i);
       const z = pos.getZ(i);
-      // Organic multi-frequency displacement for realistic piled rice & meat contours
       const bump =
         Math.sin(x * 7.5 + z * 5.2) * 0.045 +
         Math.cos(z * 9.1 - x * 6.3) * 0.035 +
         Math.sin((x + z) * 14) * 0.018;
       const factor = 1 + bump * (y > 0.1 ? 1 : 0.2);
-      pos.setXYZ(i, x * factor, y * 0.52 * factor, z * factor);
+      const nx = x * factor;
+      const ny = y * 0.48 * factor;
+      const nz = z * factor;
+      pos.setXYZ(i, nx, ny, nz);
+      // Planar top-down UV projection across X and Z
+      uv.setXY(i, nx / 2.3 + 0.5, nz / 2.3 + 0.5);
     }
+    uv.needsUpdate = true;
     geo.computeVertexNormals();
     return geo;
   }, []);
@@ -195,15 +211,50 @@ function RealDisplacedBiryaniMound() {
   );
 }
 
+function useSoftFogTexture() {
+  const texture = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const grad = ctx.createRadialGradient(128, 128, 10, 128, 128, 124);
+    grad.addColorStop(0, 'rgba(255, 250, 240, 0.72)');
+    grad.addColorStop(0.35, 'rgba(255, 244, 224, 0.36)');
+    grad.addColorStop(0.7, 'rgba(255, 238, 210, 0.10)');
+    grad.addColorStop(1, 'rgba(255, 238, 210, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      texture?.dispose();
+    };
+  }, [texture]);
+
+  return texture;
+}
+
 function SteamParticles() {
   const groupRef = useRef<THREE.Group>(null);
-  const puffs = useMemo(
-    () => [
-      { x: -0.25, z: 0.1, speed: 0.55, offset: 0 },
-      { x: 0.2, z: -0.15, speed: 0.7, offset: 1.5 },
-      { x: 0.0, z: 0.22, speed: 0.6, offset: 3.1 },
-      { x: -0.1, z: -0.2, speed: 0.5, offset: 4.2 },
-    ],
+  const fogTex = useSoftFogTexture();
+
+  const wisps = useMemo(
+    () =>
+      Array.from({ length: 14 }, (_, i) => ({
+        x: ((i % 5) - 2) * 0.24 + (i % 2 === 0 ? 0.06 : -0.06),
+        z: (Math.floor(i / 5) - 1) * 0.25,
+        speed: 0.38 + (i % 4) * 0.08,
+        offset: i * 0.42,
+        sway: 0.14 + (i % 3) * 0.04,
+      })),
     []
   );
 
@@ -211,28 +262,31 @@ function SteamParticles() {
     if (!groupRef.current) return;
     const t = clock.getElapsedTime();
     groupRef.current.children.forEach((child, idx) => {
-      const puff = puffs[idx];
-      const cycle = ((t * puff.speed + puff.offset) % 3) / 3;
-      child.position.y = 1.25 + cycle * 1.45;
-      child.position.x = puff.x + Math.sin(t * 1.5 + puff.offset) * 0.12;
-      const scale = Math.sin(cycle * Math.PI) * 0.28 + 0.05;
-      child.scale.setScalar(scale);
+      const sprite = child as THREE.Sprite;
+      const w = wisps[idx];
+      const cycle = ((t * w.speed + w.offset) % 3) / 3;
+      sprite.position.y = 1.05 + cycle * 1.75;
+      sprite.position.x = w.x + Math.sin(t * 1.3 + w.offset) * w.sway;
+      sprite.position.z = w.z + Math.cos(t * 1.1 + w.offset) * (w.sway * 0.7);
+      const size = 0.55 + cycle * 1.15;
+      sprite.scale.set(size, size * 1.15, 1);
+      if (sprite.material) {
+        sprite.material.opacity = Math.sin(cycle * Math.PI) * 0.48;
+      }
     });
   });
 
   return (
     <group ref={groupRef}>
-      {puffs.map((p, i) => (
-        <mesh key={i} position={[p.x, 1.3, p.z]}>
-          <sphereGeometry args={[0.45, 16, 16]} />
-          <meshStandardMaterial
-            color="#fff7e6"
+      {wisps.map((w, i) => (
+        <sprite key={i} position={[w.x, 1.1, w.z]}>
+          <spriteMaterial
+            map={fogTex ?? undefined}
             transparent
-            opacity={0.2}
-            roughness={1}
+            opacity={0.35}
             depthWrite={false}
           />
-        </mesh>
+        </sprite>
       ))}
     </group>
   );
