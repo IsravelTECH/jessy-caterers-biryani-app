@@ -49,52 +49,11 @@ export function FullPageChristmasDecor() {
         </motion.div>
       ))}
 
-      {/* Bottom-Left Swaying Christmas Tree & Gift Boxes */}
-      <motion.div
-        animate={{ rotate: [-1.2, 1.2, -1.2] }}
-        transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-        className="origin-bottom absolute bottom-0 left-2 opacity-30 sm:left-6 sm:opacity-40"
-      >
-        <svg width="120" height="150" viewBox="0 0 120 150" fill="none">
-          <circle cx="60" cy="10" r="4.5" fill="#FDE047" />
-          <polygon points="60,15 32,56 88,56" fill="#15803d" />
-          <polygon points="60,38 22,90 98,90" fill="#166534" />
-          <polygon points="60,68 12,130 108,130" fill="#14532d" />
-          <rect x="52" y="130" width="16" height="20" fill="#451a03" />
-          <circle cx="48" cy="52" r="3" fill="#ef4444" />
-          <circle cx="72" cy="80" r="3.5" fill="#fbbf24" />
-          <circle cx="40" cy="110" r="3.5" fill="#ef4444" />
-          {/* Gift Boxes under tree */}
-          <rect x="14" y="128" width="24" height="22" rx="3" fill="#C80815" />
-          <rect x="24" y="128" width="4" height="22" fill="#F5C451" />
-          <rect x="14" y="137" width="24" height="4" fill="#F5C451" />
-          <rect x="82" y="132" width="22" height="18" rx="3" fill="#D4AF37" />
-          <rect x="91" y="132" width="4" height="18" fill="#C80815" />
-        </svg>
-      </motion.div>
-
-      {/* Mid-Right Subtle Christmas Tree */}
-      <motion.div
-        animate={{ rotate: [1, -1, 1] }}
-        transition={{ duration: 6.5, repeat: Infinity, ease: 'easeInOut' }}
-        className="origin-bottom absolute bottom-0 right-24 hidden opacity-25 lg:block"
-      >
-        <svg width="95" height="125" viewBox="0 0 110 150" fill="none">
-          <circle cx="55" cy="10" r="4" fill="#FDE047" />
-          <polygon points="55,14 28,55 82,55" fill="#15803d" />
-          <polygon points="55,38 20,88 90,88" fill="#166534" />
-          <polygon points="55,66 10,128 100,128" fill="#14532d" />
-          <rect x="47" y="128" width="16" height="22" fill="#451a03" />
-          <circle cx="64" cy="76" r="3" fill="#fbbf24" />
-          <circle cx="40" cy="105" r="3" fill="#ef4444" />
-        </svg>
-      </motion.div>
-
       {/* Cheerful Waving Santa Claus (Full Customer Page Companion) */}
       <motion.div
         animate={{ y: [0, -8, 0], rotate: [-2, 2, -2] }}
         transition={{ duration: 3.8, repeat: Infinity, ease: 'easeInOut' }}
-        className="absolute bottom-2 left-28 hidden opacity-45 sm:block lg:left-36"
+        className="absolute bottom-2 left-6 hidden opacity-65 sm:block"
       >
         <svg width="86" height="106" viewBox="0 0 90 110" fill="none">
           {/* Santa Boots */}

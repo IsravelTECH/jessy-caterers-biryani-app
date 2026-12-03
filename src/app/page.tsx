@@ -162,19 +162,19 @@ export default function HomePage() {
 
       {/* HERO BANNER SECTION (FULL-BLEED VIDEO) */}
       <section className="relative z-10 min-h-[540px] overflow-hidden border-b border-amber-500/20 sm:min-h-[600px] lg:min-h-[640px]">
-        {/* Full-Banner Background Video */}
+        {/* Full-Banner Background Video (Bright & Crystal Clear) */}
         <video
           src="/images/gemini_generated_video_8a56f98a.mp4"
           autoPlay
           loop
           muted
           playsInline
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className="absolute inset-0 h-full w-full object-cover object-center brightness-110 contrast-105"
         />
 
-        {/* Cinematic Gradient Scrim for Crisp Left Text Readability */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#110707]/92 via-[#110707]/60 to-transparent" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#110707] via-transparent to-[#110707]/35" />
+        {/* Light Left-Edge Scrim Only (Keeps Video Bright & Vivid) */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#110707]/60 via-[#110707]/15 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#110707]/80 to-transparent" />
 
         <ChristmasBannerBackdrop />
 

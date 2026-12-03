@@ -27,15 +27,6 @@ const SNOW_FLURRY = [
   { left: '94%', size: 6, duration: 7.2, delay: 1.1 },
 ];
 
-const BANNER_TREES = [
-  { left: '2%', scale: 0.85, delay: 0, opacity: 0.35 },
-  { left: '11%', scale: 1.15, delay: 0.4, opacity: 0.48 },
-  { left: '21%', scale: 0.72, delay: 0.8, opacity: 0.28 },
-  { left: '46%', scale: 0.9, delay: 0.3, opacity: 0.3 },
-  { left: '76%', scale: 1.1, delay: 0.6, opacity: 0.42 },
-  { left: '88%', scale: 0.8, delay: 1.0, opacity: 0.34 },
-];
-
 export function ChristmasBannerBackdrop() {
   return (
     <div
@@ -177,47 +168,6 @@ export function ChristmasBannerBackdrop() {
           className="absolute top-0 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.85)]"
         />
       ))}
-
-      {/* Swaying Christmas Pine Tree Silhouettes Along Banner Bottom */}
-      <div className="absolute inset-x-0 bottom-0 h-44 overflow-hidden">
-        {BANNER_TREES.map((tree, idx) => (
-          <motion.div
-            key={idx}
-            style={{ left: tree.left, opacity: tree.opacity }}
-            animate={{ rotate: [-1.5, 1.5, -1.5] }}
-            transition={{
-              duration: 5,
-              repeat: Infinity,
-              delay: tree.delay,
-              ease: 'easeInOut',
-            }}
-            className="origin-bottom absolute bottom-0"
-          >
-            <svg
-              width={110 * tree.scale}
-              height={150 * tree.scale}
-              viewBox="0 0 110 150"
-              fill="none"
-            >
-              {/* Star on top */}
-              <circle cx="55" cy="10" r="4" fill="#FDE047" />
-              {/* Pine tiers */}
-              <polygon points="55,14 28,55 82,55" fill="#15803d" />
-              <polygon points="55,38 20,88 90,88" fill="#166534" />
-              <polygon points="55,66 10,128 100,128" fill="#14532d" />
-              {/* Trunk */}
-              <rect x="47" y="128" width="16" height="22" fill="#451a03" />
-              {/* Glowing ornaments */}
-              <circle cx="46" cy="50" r="3" fill="#ef4444" />
-              <circle cx="66" cy="76" r="3.5" fill="#fbbf24" />
-              <circle cx="38" cy="106" r="3.5" fill="#ef4444" />
-              <circle cx="72" cy="112" r="3" fill="#fde047" />
-            </svg>
-          </motion.div>
-        ))}
-        {/* Soft snowy ground mist */}
-        <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#110707] via-[#110707]/60 to-transparent" />
-      </div>
     </div>
   );
 }
