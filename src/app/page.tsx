@@ -160,25 +160,38 @@ export default function HomePage() {
       <Navbar />
       <ChristmasLights />
 
-      {/* HERO BANNER SECTION */}
-      <section className="relative z-10 overflow-hidden border-b border-amber-500/15 bg-gradient-to-b from-[#1d0709]/80 via-[#140607]/60 to-transparent">
+      {/* HERO BANNER SECTION (FULL-BLEED VIDEO) */}
+      <section className="relative z-10 min-h-[540px] overflow-hidden border-b border-amber-500/20 sm:min-h-[600px] lg:min-h-[640px]">
+        {/* Full-Banner Background Video */}
+        <video
+          src="/images/gemini_generated_video_8a56f98a.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="absolute inset-0 h-full w-full object-cover object-center"
+        />
+
+        {/* Cinematic Gradient Scrim for Crisp Left Text Readability */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#110707]/92 via-[#110707]/60 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#110707] via-transparent to-[#110707]/35" />
+
         <ChristmasBannerBackdrop />
-        <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 lg:px-8 lg:pt-14">
-        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-          {/* Left Hero Copy */}
+
+        <div className="relative z-20 mx-auto flex min-h-[540px] max-w-7xl items-center px-4 py-14 sm:min-h-[600px] sm:px-6 lg:min-h-[640px] lg:px-8">
           <motion.div
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.65, ease: 'easeOut' }}
-            className="lg:col-span-6"
+            className="max-w-xl"
           >
-            <h1 className="font-serif text-4xl font-extrabold leading-tight text-white sm:text-5xl lg:text-6xl">
+            <h1 className="font-serif text-4xl font-extrabold leading-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)] sm:text-5xl lg:text-6xl">
               The Royal{' '}
               <span className="gold-shimmer">Christmas Biryani</span>{' '}
               Bucket
             </h1>
 
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-amber-100/80 sm:text-lg">
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-amber-50/90 drop-shadow sm:text-lg">
               Celebrate Christmas with{' '}
               <strong className="text-white">Jessy Caterers</strong>. Every
               signature bucket serves{' '}
@@ -199,8 +212,8 @@ export default function HomePage() {
                 <ArrowDown className="h-4 w-4 transition-transform group-hover:translate-y-1" />
               </a>
 
-              <div className="rounded-2xl border border-amber-400/25 bg-white/5 px-5 py-3 backdrop-blur-md">
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-amber-300/80">
+              <div className="rounded-2xl border border-amber-400/35 bg-black/55 px-5 py-3 backdrop-blur-md">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-amber-300/90">
                   Live Remaining
                 </span>
                 <span className="font-serif text-xl font-bold text-white">
@@ -210,17 +223,6 @@ export default function HomePage() {
               </div>
             </div>
           </motion.div>
-
-          {/* Right 3D Biryani Bucket */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.7, delay: 0.15 }}
-            className="lg:col-span-6"
-          >
-            <BiryaniBucket3D />
-          </motion.div>
-        </div>
         </div>
       </section>
 
