@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 import confetti from 'canvas-confetti';
 import {
@@ -25,21 +24,7 @@ import {
 } from '@/components/customer/AreaAdminSelector';
 import { PaymentModal } from '@/components/customer/PaymentModal';
 
-const BiryaniBucket3D = dynamic(
-  () =>
-    import('@/components/three/BiryaniBucket3D').then((m) => m.BiryaniBucket3D),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-[380px] w-full items-center justify-center rounded-3xl border border-amber-400/20 bg-black/30 sm:h-[440px] lg:h-[500px]">
-        <div className="text-center">
-          <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
-          <p className="mt-3 text-xs text-amber-200/75">Loading 3D Christmas Bucket...</p>
-        </div>
-      </div>
-    ),
-  }
-);
+import { BiryaniBucket3D } from '@/components/three/BiryaniBucket3D';
 
 interface CampaignData {
   title: string;
