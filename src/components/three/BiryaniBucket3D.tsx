@@ -1,522 +1,184 @@
 'use client';
 
-import React, { useRef, useMemo, useEffect } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { Float, Sparkles, OrbitControls, ContactShadows } from '@react-three/drei';
-import * as THREE from 'three';
-
-function useBucketBrandTexture() {
-  const texture = useMemo(() => {
-    if (typeof document === 'undefined') return null;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 2048;
-    canvas.height = 768;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-
-    const drawLabel = (logoImg?: HTMLImageElement) => {
-      const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      grad.addColorStop(0, '#D10A18');
-      grad.addColorStop(0.5, '#A80510');
-      grad.addColorStop(1, '#750209');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      ctx.fillStyle = '#F5C451';
-      ctx.fillRect(0, 24, canvas.width, 10);
-      ctx.fillRect(0, canvas.height - 34, canvas.width, 10);
-
-      // Front (25%) & Back (75%) Panels
-      const centers = [canvas.width * 0.25, canvas.width * 0.75];
-
-      centers.forEach((cx) => {
-        ctx.save();
-
-        // Gold circular crest border
-        ctx.beginPath();
-        ctx.arc(cx, 384, 245, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(20, 4, 5, 0.35)';
-        ctx.fill();
-        ctx.lineWidth = 8;
-        ctx.strokeStyle = '#F5C451';
-        ctx.stroke();
-
-        // Official Jessy Caterers Logo inside crest
-        const logoY = 265;
-        const radius = 108;
-
-        ctx.beginPath();
-        ctx.arc(cx, logoY, radius + 6, 0, Math.PI * 2);
-        ctx.fillStyle = '#F5C451';
-        ctx.fill();
-
-        if (logoImg) {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(cx, logoY, radius, 0, Math.PI * 2);
-          ctx.clip();
-          ctx.drawImage(
-            logoImg,
-            cx - radius,
-            logoY - radius,
-            radius * 2,
-            radius * 2
-          );
-          ctx.restore();
-        }
-
-        // Brand Name: JESSY CATERERS
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#FFFDF8';
-        ctx.font = 'bold 64px Georgia, serif';
-        ctx.shadowColor = 'rgba(0,0,0,0.65)';
-        ctx.shadowBlur = 10;
-        ctx.fillText('JESSY CATERERS', cx, 452);
-
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = '#FDE047';
-        ctx.font = 'bold 28px sans-serif';
-        ctx.fillText('ROYAL CHRISTMAS BIRYANI', cx, 506);
-
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 22px sans-serif';
-        ctx.fillText('★ SERVES 7–8 MEMBERS ★', cx, 552);
-
-        ctx.restore();
-      });
-
-      tex.needsUpdate = true;
-    };
-
-    drawLabel(undefined);
-
-    const img = new window.Image();
-    img.crossOrigin = 'anonymous';
-    img.src = '/images/jc-icon.png';
-    img.onload = () => drawLabel(img);
-
-    return tex;
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      texture?.dispose();
-    };
-  }, [texture]);
-
-  return texture;
-}
-
-/**
- * Extracts the real biryani rice & roasted chicken top region from
- * /images/real-biryani-bucket.jpg into a seamless 3D dome texture.
- */
-function useRealBiryaniTopTexture() {
-  const texture = useMemo(() => {
-    if (typeof document === 'undefined') return null;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 1024;
-    canvas.height = 1024;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
-
-    // Warm saffron fallback while image loads
-    ctx.fillStyle = '#d97706';
-    ctx.fillRect(0, 0, 1024, 1024);
-    tex.needsUpdate = true;
-
-    const img = new window.Image();
-    img.crossOrigin = 'anonymous';
-    img.src = '/images/real-biryani-bucket.jpg';
-    img.onload = () => {
-      // Crop strictly inside the golden biryani rice & roasted chicken pile (no dark background)
-      const sx = img.width * 0.27;
-      const sy = img.height * 0.29;
-      const sw = img.width * 0.46;
-      const sh = img.height * 0.145;
-
-      // Draw a 2x2 mirrored tile so edges are 100% seamless in all directions
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 1024, 512);
-      ctx.save();
-      ctx.translate(0, 1024);
-      ctx.scale(1, -1);
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 1024, 512);
-      ctx.restore();
-
-      tex.wrapS = THREE.MirroredRepeatWrapping;
-      tex.wrapT = THREE.MirroredRepeatWrapping;
-      tex.needsUpdate = true;
-    };
-
-    return tex;
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      texture?.dispose();
-    };
-  }, [texture]);
-
-  return texture;
-}
-
-function RealDisplacedBiryaniMound() {
-  const riceTexture = useRealBiryaniTopTexture();
-
-  // Create an organically bumpy 3D mound with planar top-down UVs (zero pole seam, zero dark spot)
-  const geometry = useMemo(() => {
-    const geo = new THREE.SphereGeometry(1.13, 64, 40, 0, Math.PI * 2, 0, Math.PI * 0.52);
-    const pos = geo.attributes.position;
-    const uv = geo.attributes.uv;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i);
-      const y = pos.getY(i);
-      const z = pos.getZ(i);
-      const bump =
-        Math.sin(x * 7.5 + z * 5.2) * 0.045 +
-        Math.cos(z * 9.1 - x * 6.3) * 0.035 +
-        Math.sin((x + z) * 14) * 0.018;
-      const factor = 1 + bump * (y > 0.1 ? 1 : 0.2);
-      const nx = x * factor;
-      const ny = y * 0.48 * factor;
-      const nz = z * factor;
-      pos.setXYZ(i, nx, ny, nz);
-      // Planar top-down UV projection across X and Z
-      uv.setXY(i, nx / 2.3 + 0.5, nz / 2.3 + 0.5);
-    }
-    uv.needsUpdate = true;
-    geo.computeVertexNormals();
-    return geo;
-  }, []);
-
-  return (
-    <mesh geometry={geometry} position={[0, 0.85, 0]} castShadow receiveShadow>
-      <meshStandardMaterial
-        map={riceTexture ?? undefined}
-        color="#ffffff"
-        roughness={0.78}
-        metalness={0.05}
-      />
-    </mesh>
-  );
-}
-
-function useSoftFogTexture() {
-  const texture = useMemo(() => {
-    if (typeof document === 'undefined') return null;
-    const canvas = document.createElement('canvas');
-    canvas.width = 256;
-    canvas.height = 256;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return null;
-
-    const grad = ctx.createRadialGradient(128, 128, 10, 128, 128, 124);
-    grad.addColorStop(0, 'rgba(255, 250, 240, 0.72)');
-    grad.addColorStop(0.35, 'rgba(255, 244, 224, 0.36)');
-    grad.addColorStop(0.7, 'rgba(255, 238, 210, 0.10)');
-    grad.addColorStop(1, 'rgba(255, 238, 210, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 256, 256);
-
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.needsUpdate = true;
-    return tex;
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      texture?.dispose();
-    };
-  }, [texture]);
-
-  return texture;
-}
-
-function SteamParticles() {
-  const groupRef = useRef<THREE.Group>(null);
-  const fogTex = useSoftFogTexture();
-
-  const wisps = useMemo(
-    () =>
-      Array.from({ length: 14 }, (_, i) => ({
-        x: ((i % 5) - 2) * 0.24 + (i % 2 === 0 ? 0.06 : -0.06),
-        z: (Math.floor(i / 5) - 1) * 0.25,
-        speed: 0.38 + (i % 4) * 0.08,
-        offset: i * 0.42,
-        sway: 0.14 + (i % 3) * 0.04,
-      })),
-    []
-  );
-
-  useFrame(({ clock }) => {
-    if (!groupRef.current) return;
-    const t = clock.getElapsedTime();
-    groupRef.current.children.forEach((child, idx) => {
-      const sprite = child as THREE.Sprite;
-      const w = wisps[idx];
-      const cycle = ((t * w.speed + w.offset) % 3) / 3;
-      sprite.position.y = 1.05 + cycle * 1.75;
-      sprite.position.x = w.x + Math.sin(t * 1.3 + w.offset) * w.sway;
-      sprite.position.z = w.z + Math.cos(t * 1.1 + w.offset) * (w.sway * 0.7);
-      const size = 0.55 + cycle * 1.15;
-      sprite.scale.set(size, size * 1.15, 1);
-      if (sprite.material) {
-        sprite.material.opacity = Math.sin(cycle * Math.PI) * 0.48;
-      }
-    });
-  });
-
-  return (
-    <group ref={groupRef}>
-      {wisps.map((w, i) => (
-        <sprite key={i} position={[w.x, 1.1, w.z]}>
-          <spriteMaterial
-            map={fogTex ?? undefined}
-            transparent
-            opacity={0.35}
-            depthWrite={false}
-          />
-        </sprite>
-      ))}
-    </group>
-  );
-}
-
-function ChristmasTree3D({
-  position,
-  scale = 1,
-}: {
-  position: [number, number, number];
-  scale?: number;
-}) {
-  const starRef = useRef<THREE.Mesh>(null);
-  useFrame(({ clock }) => {
-    if (starRef.current) {
-      starRef.current.rotation.y = clock.getElapsedTime() * 1.4;
-    }
-  });
-
-  return (
-    <group position={position} scale={scale}>
-      <mesh position={[0, 0.15, 0]}>
-        <cylinderGeometry args={[0.08, 0.11, 0.35, 12]} />
-        <meshStandardMaterial color="#5c3a21" roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 0.55, 0]} castShadow>
-        <coneGeometry args={[0.58, 0.72, 16]} />
-        <meshStandardMaterial color="#14532d" roughness={0.65} />
-      </mesh>
-      <mesh position={[0, 0.95, 0]} castShadow>
-        <coneGeometry args={[0.44, 0.62, 16]} />
-        <meshStandardMaterial color="#166534" roughness={0.65} />
-      </mesh>
-      <mesh position={[0, 1.3, 0]} castShadow>
-        <coneGeometry args={[0.28, 0.5, 16]} />
-        <meshStandardMaterial color="#15803d" roughness={0.6} />
-      </mesh>
-      <mesh ref={starRef} position={[0, 1.62, 0]}>
-        <octahedronGeometry args={[0.13, 0]} />
-        <meshStandardMaterial
-          color="#fde047"
-          emissive="#f59e0b"
-          emissiveIntensity={1.4}
-          metalness={0.8}
-          roughness={0.15}
-        />
-      </mesh>
-      {[
-        [0.28, 0.45, 0.25, '#ef4444'],
-        [-0.25, 0.5, 0.28, '#fbbf24'],
-        [0.18, 0.85, -0.22, '#ef4444'],
-        [-0.18, 0.92, 0.2, '#fbbf24'],
-        [0.08, 1.2, 0.14, '#ffffff'],
-      ].map(([x, y, z, col], idx) => (
-        <mesh key={idx} position={[x as number, y as number, z as number]}>
-          <sphereGeometry args={[0.05, 10, 10]} />
-          <meshStandardMaterial
-            color={col as string}
-            emissive={col as string}
-            emissiveIntensity={0.45}
-            metalness={0.6}
-            roughness={0.2}
-          />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
-function OrbitingStars() {
-  const starsRef = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    if (starsRef.current) {
-      starsRef.current.rotation.y = clock.getElapsedTime() * 0.5;
-    }
-  });
-
-  return (
-    <group ref={starsRef}>
-      {[0, 1, 2, 3].map((i) => {
-        const angle = (i * Math.PI * 2) / 4;
-        return (
-          <mesh
-            key={i}
-            position={[Math.cos(angle) * 1.95, 0.45 + (i % 2) * 0.35, Math.sin(angle) * 1.95]}
-            rotation={[0.4, angle, 0.2]}
-          >
-            <octahedronGeometry args={[0.14, 0]} />
-            <meshStandardMaterial
-              color="#ffd76a"
-              emissive="#f59e0b"
-              emissiveIntensity={0.95}
-              metalness={0.8}
-              roughness={0.15}
-            />
-          </mesh>
-        );
-      })}
-    </group>
-  );
-}
-
-function BiryaniBucketModel() {
-  const bucketRef = useRef<THREE.Group>(null);
-  const brandTexture = useBucketBrandTexture();
-
-  useFrame(({ clock }) => {
-    if (bucketRef.current) {
-      bucketRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.4) * 0.28;
-    }
-  });
-
-  return (
-    <group position={[0, -0.3, 0]}>
-      <ChristmasTree3D position={[-1.95, -0.85, -0.45]} scale={0.95} />
-      <ChristmasTree3D position={[1.95, -0.85, -0.35]} scale={0.85} />
-
-      <mesh position={[-1.25, -0.78, 0.55]} rotation={[0, 0.35, 0]}>
-        <boxGeometry args={[0.34, 0.3, 0.34]} />
-        <meshStandardMaterial color="#b91c1c" roughness={0.35} />
-      </mesh>
-      <mesh position={[1.3, -0.8, 0.5]} rotation={[0, -0.4, 0]}>
-        <boxGeometry args={[0.3, 0.26, 0.3]} />
-        <meshStandardMaterial color="#D4AF37" metalness={0.75} roughness={0.25} />
-      </mesh>
-
-      <Float speed={2.4} rotationIntensity={0.2} floatIntensity={0.5}>
-        <group ref={bucketRef}>
-          {/* Main Crimson Bucket Body with Front & Back Jessy Caterers Logo + Name */}
-          <mesh position={[0, 0, 0]} rotation={[0, -Math.PI / 2, 0]} castShadow>
-            <cylinderGeometry args={[1.18, 0.86, 1.85, 64]} />
-            <meshStandardMaterial
-              map={brandTexture ?? undefined}
-              color={brandTexture ? '#ffffff' : '#C80815'}
-              roughness={0.26}
-              metalness={0.16}
-            />
-          </mesh>
-
-          {/* Top Gold Rim */}
-          <mesh position={[0, 0.93, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[1.19, 0.06, 20, 64]} />
-            <meshStandardMaterial
-              color="#F5C451"
-              emissive="#8a6210"
-              emissiveIntensity={0.28}
-              metalness={0.7}
-              roughness={0.2}
-            />
-          </mesh>
-
-          {/* Bottom Gold Rim */}
-          <mesh position={[0, -0.92, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.87, 0.05, 16, 48]} />
-            <meshStandardMaterial
-              color="#F5C451"
-              emissive="#8a6210"
-              emissiveIntensity={0.28}
-              metalness={0.7}
-              roughness={0.2}
-            />
-          </mesh>
-
-          {/* Gold Bucket Handle */}
-          <mesh position={[0, 0.85, 0]}>
-            <torusGeometry args={[1.24, 0.035, 12, 48, Math.PI]} />
-            <meshStandardMaterial
-              color="#F5C451"
-              emissive="#8a6210"
-              emissiveIntensity={0.25}
-              metalness={0.72}
-              roughness={0.22}
-            />
-          </mesh>
-
-          {/* Realistic Photo-Textured Displaced 3D Biryani Rice Mound */}
-          <RealDisplacedBiryaniMound />
-
-          <SteamParticles />
-          <OrbitingStars />
-        </group>
-      </Float>
-    </group>
-  );
-}
+import React, { useRef } from 'react';
+import Image from 'next/image';
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { Sparkles, Users, Flame } from 'lucide-react';
 
 export function BiryaniBucket3D() {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+
+  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [14, -14]), {
+    stiffness: 160,
+    damping: 18,
+  });
+  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-16, 16]), {
+    stiffness: 160,
+    damping: 18,
+  });
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    mouseX.set(x);
+    mouseY.set(y);
+  };
+
+  const handleMouseLeave = () => {
+    mouseX.set(0);
+    mouseY.set(0);
+  };
+
   return (
-    <div className="relative h-[400px] w-full sm:h-[460px] lg:h-[520px]">
-      <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-        <div className="h-72 w-72 rounded-full bg-gradient-to-tr from-[#C80815]/40 via-amber-500/25 to-emerald-600/25 blur-3xl" />
-      </div>
+    <div
+      ref={containerRef}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      style={{ perspective: 1200 }}
+      className="relative flex h-[410px] w-full items-center justify-center sm:h-[470px] lg:h-[530px]"
+    >
+      {/* Pulsing Golden & Crimson Festive Spotlight Rings */}
+      <motion.div
+        animate={{ scale: [0.95, 1.08, 0.95], opacity: [0.45, 0.75, 0.45] }}
+        transition={{ duration: 4.2, repeat: Infinity, ease: 'easeInOut' }}
+        className="pointer-events-none absolute h-80 w-80 rounded-full bg-gradient-to-tr from-[#C80815]/50 via-amber-500/35 to-emerald-600/20 blur-3xl"
+      />
+      <motion.div
+        animate={{ rotate: 360 }}
+        transition={{ duration: 28, repeat: Infinity, ease: 'linear' }}
+        className="pointer-events-none absolute h-[370px] w-[370px] rounded-full border border-dashed border-amber-400/25 sm:h-[435px] sm:w-[435px]"
+      />
+      <motion.div
+        animate={{ rotate: -360 }}
+        transition={{ duration: 36, repeat: Infinity, ease: 'linear' }}
+        className="pointer-events-none absolute h-[405px] w-[405px] rounded-full border border-dotted border-red-400/20 sm:h-[475px] sm:w-[475px]"
+      />
 
-      <Canvas
-        camera={{ position: [0, 1.55, 4.75], fov: 42 }}
-        dpr={[1, 2]}
-        gl={{ antialias: true, alpha: true }}
+      {/* 3D Interactive Floating Real Biryani Bucket */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.85, y: 24 }}
+        animate={{ opacity: 1, scale: 1, y: [0, -10, 0] }}
+        transition={{
+          opacity: { duration: 0.7 },
+          scale: { duration: 0.7 },
+          y: { duration: 4.8, repeat: Infinity, ease: 'easeInOut' },
+        }}
+        style={{
+          rotateX,
+          rotateY,
+          transformStyle: 'preserve-3d',
+        }}
+        className="relative h-[360px] w-[360px] sm:h-[430px] sm:w-[430px] lg:h-[470px] lg:w-[470px]"
       >
-        <ambientLight intensity={0.95} />
-        <directionalLight position={[4, 6, 4]} intensity={2.0} color="#fff5db" />
-        <directionalLight position={[-4, 4, -4]} intensity={1.2} color="#fff5db" />
-        <pointLight position={[0, -2, 3]} intensity={0.9} color="#f59e0b" />
+        {/* Seamless Soft-Edge Masked Real Bucket Image (No Boxy Frame) */}
+        <div
+          className="relative h-full w-full overflow-hidden rounded-full"
+          style={{
+            WebkitMaskImage:
+              'radial-gradient(circle at 50% 50%, black 56%, rgba(0,0,0,0.85) 68%, transparent 96%)',
+            maskImage:
+              'radial-gradient(circle at 50% 50%, black 56%, rgba(0,0,0,0.85) 68%, transparent 96%)',
+          }}
+        >
+          <Image
+            src="/images/real-biryani-bucket.jpg"
+            alt="Jessy Caterers Royal Christmas Biryani Bucket"
+            fill
+            priority
+            className="object-cover transition-transform duration-700 hover:scale-105"
+          />
 
-        <BiryaniBucketModel />
+          {/* Official Jessy Caterers Logo Badge Directly Inside the Bucket Emblem */}
+          <div
+            style={{ transform: 'translateZ(20px)' }}
+            className="pointer-events-none absolute left-1/2 top-[53.5%] flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
+          >
+            <div className="relative h-10 w-10 overflow-hidden rounded-full border-2 border-amber-300 bg-[#C80815] shadow-[0_0_16px_rgba(245,196,81,0.7)] sm:h-12 sm:w-12">
+              <Image
+                src="/images/jc-icon.png"
+                alt="Jessy Caterers Crest"
+                fill
+                className="object-cover"
+              />
+            </div>
+          </div>
 
-        <Sparkles count={45} scale={5.5} size={2.8} speed={0.45} color="#ffd76a" />
-        <Sparkles count={60} scale={6.5} size={2.2} speed={0.7} color="#ffffff" />
+          {/* Volumetric Hot Fog / Steam Rising from Inside the Real Biryani */}
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <motion.div
+              key={i}
+              initial={{ y: 30, opacity: 0, scale: 0.6 }}
+              animate={{
+                y: [10, -95],
+                x: [0, i % 2 === 0 ? 18 : -18, i % 2 === 0 ? -8 : 8],
+                opacity: [0, 0.42, 0.28, 0],
+                scale: [0.6, 1.25, 1.75],
+              }}
+              transition={{
+                duration: 3.6 + (i % 3) * 0.6,
+                repeat: Infinity,
+                delay: i * 0.65,
+                ease: 'easeOut',
+              }}
+              className="pointer-events-none absolute top-[18%] h-20 w-20 rounded-full bg-amber-50/35 blur-2xl"
+              style={{ left: `${28 + i * 8}%` }}
+            />
+          ))}
+        </div>
 
-        <ContactShadows
-          position={[0, -1.55, 0]}
-          opacity={0.55}
-          scale={8}
-          blur={2.4}
-          far={4}
-          color="#000000"
-        />
+        {/* Orbiting Golden Sparkle Stars around the Bucket */}
+        {[
+          { top: '8%', left: '10%', delay: 0 },
+          { top: '14%', right: '8%', delay: 0.6 },
+          { bottom: '20%', left: '6%', delay: 1.1 },
+          { bottom: '24%', right: '6%', delay: 1.6 },
+        ].map((pos, idx) => (
+          <motion.div
+            key={idx}
+            style={{ ...pos, transform: 'translateZ(55px)' }}
+            animate={{
+              scale: [0.7, 1.35, 0.7],
+              opacity: [0.45, 1, 0.45],
+              rotate: [0, 90, 180],
+            }}
+            transition={{
+              duration: 3,
+              repeat: Infinity,
+              delay: pos.delay,
+              ease: 'easeInOut',
+            }}
+            className="pointer-events-none absolute text-amber-300 drop-shadow-[0_0_8px_#fde047]"
+          >
+            <Sparkles className="h-4 w-4" />
+          </motion.div>
+        ))}
 
-        <OrbitControls
-          enableZoom={false}
-          enablePan={false}
-          autoRotate
-          autoRotateSpeed={1.2}
-          minPolarAngle={Math.PI / 3.4}
-          maxPolarAngle={Math.PI / 2.1}
-        />
-      </Canvas>
+        {/* Floating 3D Serves 7-8 Pill */}
+        <motion.div
+          style={{ transform: 'translateZ(50px)' }}
+          animate={{ y: [0, -5, 0] }}
+          transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute right-2 top-8 flex items-center gap-1.5 rounded-full border border-emerald-400/50 bg-[#0d2818]/90 px-3.5 py-1.5 text-xs font-extrabold text-emerald-300 shadow-xl backdrop-blur-md"
+        >
+          <Users className="h-3.5 w-3.5" />
+          Serves 7–8
+        </motion.div>
 
-      <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-amber-400/30 bg-black/60 px-4 py-1 text-[11px] font-medium text-amber-200/95 backdrop-blur-md">
-        Drag to rotate 360° 3D Bucket • Serves 7–8 Members
-      </div>
+        {/* Floating Bottom-Center 5-in-1 Feast Pill */}
+        <motion.div
+          style={{ transform: 'translateZ(40px)' }}
+          className="absolute -bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-amber-400/50 bg-[#180708]/95 px-4 py-1.5 text-[11px] font-bold text-amber-200 shadow-2xl backdrop-blur-md"
+        >
+          <Flame className="h-3.5 w-3.5 text-amber-400" />
+          Biryani • Onion Raita • Brinjal Pachadi • Chicken 65 • Bread Halwa
+          <Sparkles className="h-3 w-3 text-amber-300" />
+        </motion.div>
+      </motion.div>
     </div>
   );
 }
