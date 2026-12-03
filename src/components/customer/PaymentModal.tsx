@@ -11,6 +11,9 @@ import {
   Clock,
   Sparkles,
   Loader2,
+  Home,
+  Gift,
+  TreePine,
 } from 'lucide-react';
 import type { AreaAdminInfo } from './AreaAdminSelector';
 
@@ -37,6 +40,7 @@ interface OrderResult {
 interface PaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onReturnHome: () => void;
   quantity: number;
   unitPrice: number;
   isOverflow: boolean;
@@ -47,6 +51,7 @@ interface PaymentModalProps {
 export function PaymentModal({
   isOpen,
   onClose,
+  onReturnHome,
   quantity,
   unitPrice,
   isOverflow,
@@ -73,7 +78,7 @@ export function PaymentModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
         >
           <motion.div
             initial={{ scale: 0.9, y: 24, opacity: 0 }}
@@ -83,9 +88,9 @@ export function PaymentModal({
             className="glass-card relative w-full max-w-lg overflow-hidden rounded-3xl p-6 sm:p-8"
           >
             <button
-              onClick={onClose}
+              onClick={orderResult ? onReturnHome : onClose}
               aria-label="Close payment modal"
-              className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-amber-100 hover:bg-white/20"
+              className="absolute right-4 top-4 z-20 rounded-full bg-white/10 p-2 text-amber-100 hover:bg-white/20"
             >
               <X className="h-4 w-4" />
             </button>
@@ -206,46 +211,94 @@ export function PaymentModal({
                 </button>
               </div>
             ) : (
-              <div className="text-center">
-                {orderResult.requiresSuperAdminApproval ? (
-                  <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-amber-400/50 bg-amber-500/20 text-amber-300">
-                    <Clock className="h-8 w-8" />
-                  </div>
-                ) : (
-                  <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full border border-emerald-400/50 bg-emerald-500/20 text-emerald-300">
-                    <CheckCircle2 className="h-8 w-8" />
-                  </div>
-                )}
+              /* CHRISTMAS-THEMED PAYMENT CONFIRMATION SCREEN */
+              <div className="relative text-center">
+                {/* Twinkling Christmas Fairy Lights Strip */}
+                <div className="mb-4 flex items-center justify-center gap-3">
+                  {['#ef4444', '#fbbf24', '#22c55e', '#ffffff', '#ef4444', '#fbbf24', '#22c55e'].map(
+                    (c, i) => (
+                      <motion.span
+                        key={i}
+                        animate={{ opacity: [0.35, 1, 0.35], scale: [0.85, 1.2, 0.85] }}
+                        transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.18 }}
+                        className="h-2.5 w-2.5 rounded-full"
+                        style={{ backgroundColor: c, boxShadow: `0 0 10px ${c}` }}
+                      />
+                    )
+                  )}
+                </div>
 
-                <h3 className="font-serif text-2xl font-bold text-white">
+                {/* Animated Christmas Starburst & Gift Icon */}
+                <motion.div
+                  initial={{ scale: 0, rotate: -25 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: 'spring', stiffness: 220, damping: 14 }}
+                  className="relative mx-auto mb-4 flex h-20 w-20 items-center justify-center"
+                >
+                  <motion.div
+                    animate={{ rotate: 360 }}
+                    transition={{ duration: 14, repeat: Infinity, ease: 'linear' }}
+                    className="absolute inset-0 rounded-full border-2 border-dashed border-amber-400/60"
+                  />
+                  <div
+                    className={`flex h-16 w-16 items-center justify-center rounded-full shadow-2xl ${
+                      orderResult.requiresSuperAdminApproval
+                        ? 'border border-amber-400/60 bg-gradient-to-br from-amber-500/30 to-red-700/40 text-amber-300'
+                        : 'border border-emerald-400/60 bg-gradient-to-br from-emerald-500/30 to-[#C80815]/40 text-emerald-300'
+                    }`}
+                  >
+                    {orderResult.requiresSuperAdminApproval ? (
+                      <Clock className="h-8 w-8" />
+                    ) : (
+                      <Gift className="h-8 w-8 text-amber-300" />
+                    )}
+                  </div>
+                </motion.div>
+
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-emerald-300">
+                  <TreePine className="h-3.5 w-3.5" />
+                  Merry Christmas from Jessy Caterers
+                </div>
+
+                <h3 className="mt-2 font-serif text-2xl font-extrabold text-white sm:text-3xl">
                   {orderResult.requiresSuperAdminApproval
                     ? 'Sent to Super Admin!'
-                    : 'Christmas Order Confirmed!'}
+                    : 'Payment Confirmed!'}
                 </h3>
                 <p className="mt-1 text-xs font-bold uppercase tracking-widest text-amber-300">
-                  Order Code: {orderResult.order.orderCode}
+                  Ticket ID: {orderResult.order.orderCode}
                 </p>
 
-                <div className="mt-5 space-y-2 rounded-2xl border border-white/10 bg-black/40 p-4 text-left text-xs text-amber-100/90">
+                {/* Festive Boarding-Pass Style Receipt */}
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.15 }}
+                  className="mt-5 space-y-2.5 rounded-2xl border border-amber-400/35 bg-gradient-to-br from-[#2b0b0e]/85 to-black/70 p-4 text-left text-xs text-amber-100/90 shadow-inner"
+                >
                   <div className="flex justify-between">
                     <span className="text-amber-200/60">Customer</span>
-                    <span className="font-semibold">{orderResult.order.customerName}</span>
+                    <span className="font-semibold text-white">
+                      {orderResult.order.customerName}
+                    </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-amber-200/60">Buckets Ordered</span>
+                    <span className="text-amber-200/60">Christmas Buckets</span>
                     <span className="font-bold text-amber-300">
-                      {orderResult.order.quantity} Buckets
+                      {orderResult.order.quantity} Buckets (Feeds ~
+                      {orderResult.order.quantity * 7}–{orderResult.order.quantity * 8})
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-amber-200/60">Total Amount</span>
-                    <span className="font-bold">
-                      ₹{orderResult.order.totalAmount.toLocaleString('en-IN')} ({orderResult.order.paymentMethod})
+                    <span className="text-amber-200/60">Amount &amp; Mode</span>
+                    <span className="font-bold text-emerald-300">
+                      ₹{orderResult.order.totalAmount.toLocaleString('en-IN')} •{' '}
+                      {orderResult.order.paymentMethod} ({orderResult.order.paymentStatus})
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-amber-200/60">Assigned Area</span>
-                    <span className="font-semibold">
+                  <div className="border-t border-dashed border-amber-400/25 pt-2 flex justify-between">
+                    <span className="text-amber-200/60">Assigned Hub</span>
+                    <span className="font-semibold text-white">
                       Area {orderResult.order.areaCode} — {orderResult.areaAdmin?.adminName}
                     </span>
                   </div>
@@ -253,15 +306,18 @@ export function PaymentModal({
                     <span className="text-amber-200/60">Admin Contact</span>
                     <span className="font-semibold">{orderResult.areaAdmin?.phone}</span>
                   </div>
-                </div>
+                </motion.div>
 
-                <button
+                <motion.button
                   type="button"
-                  onClick={onClose}
-                  className="mt-5 w-full rounded-2xl border border-amber-400/40 bg-white/10 py-3 text-sm font-bold text-white hover:bg-white/20"
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={onReturnHome}
+                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#15803d] via-[#C80815] to-amber-600 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-red-950/60 transition hover:brightness-110"
                 >
-                  Done
-                </button>
+                  <Home className="h-4 w-4" />
+                  Return to Home Page
+                </motion.button>
               </div>
             )}
           </motion.div>

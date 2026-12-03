@@ -106,6 +106,19 @@ export default function HomePage() {
     setIsPaymentOpen(true);
   };
 
+  const handleReturnHome = () => {
+    setIsPaymentOpen(false);
+    setOrderResult(null);
+    setCustomerName('');
+    setCustomerPhone('');
+    setAddress('');
+    setPincode('');
+    setQuantity(1);
+    setSelectedArea('A');
+    setFormError('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleConfirmPayment = async (paymentMethod: 'UPI' | 'CARD' | 'COD') => {
     const res = await fetch('/api/orders', {
       method: 'POST',
@@ -419,6 +432,7 @@ export default function HomePage() {
       <PaymentModal
         isOpen={isPaymentOpen}
         onClose={() => setIsPaymentOpen(false)}
+        onReturnHome={handleReturnHome}
         quantity={quantity}
         unitPrice={campaign.bucketPrice}
         isOverflow={isOverflow}
