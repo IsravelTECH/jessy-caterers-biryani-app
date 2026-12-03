@@ -23,6 +23,7 @@ interface OrderResult {
     orderCode: string;
     customerName: string;
     customerPhone: string;
+    customerEmail?: string | null;
     address: string;
     pincode: string;
     areaCode: string;
@@ -282,6 +283,14 @@ export function PaymentModal({
                       {orderResult.order.customerName}
                     </span>
                   </div>
+                  {orderResult.order.customerEmail && (
+                    <div className="flex justify-between">
+                      <span className="text-amber-200/60">Email ID</span>
+                      <span className="font-medium text-amber-100">
+                        {orderResult.order.customerEmail}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-amber-200/60">Christmas Buckets</span>
                     <span className="font-bold text-amber-300">

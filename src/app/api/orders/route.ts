@@ -58,6 +58,7 @@ export async function POST(req: NextRequest) {
     const {
       customerName,
       customerPhone,
+      customerEmail,
       address,
       pincode,
       areaCode,
@@ -65,9 +66,9 @@ export async function POST(req: NextRequest) {
       paymentMethod,
     } = body;
 
-    if (!customerName || !customerPhone || !address || !pincode || !areaCode) {
+    if (!customerName || !customerPhone || !customerEmail || !address || !pincode || !areaCode) {
       return NextResponse.json(
-        { error: 'Please fill in Name, Phone, Address, Pincode, and Area (A/B/C).' },
+        { error: 'Please fill in Name, Phone, Email ID, Address, Pincode, and Area (A/B/C).' },
         { status: 400 }
       );
     }
@@ -119,6 +120,7 @@ export async function POST(req: NextRequest) {
           orderCode,
           customerName: String(customerName).trim(),
           customerPhone: String(customerPhone).trim(),
+          customerEmail: customerEmail ? String(customerEmail).trim() : null,
           address: String(address).trim(),
           pincode: String(pincode).trim(),
           areaCode,

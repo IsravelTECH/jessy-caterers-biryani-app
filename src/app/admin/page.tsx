@@ -212,6 +212,9 @@ export default function AreaAdminDashboard() {
                       <td className="px-5 py-4">
                         <div className="font-semibold text-white">{order.customerName}</div>
                         <div className="text-[11px] text-amber-200/70">{order.customerPhone}</div>
+                        {order.customerEmail && (
+                          <div className="text-[11px] text-amber-100/60">{order.customerEmail}</div>
+                        )}
                       </td>
                       <td className="max-w-xs px-5 py-4 text-amber-100/80">
                         {order.address} ({order.pincode})

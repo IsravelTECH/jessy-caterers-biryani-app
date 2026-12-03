@@ -15,6 +15,7 @@ import {
 import { Navbar } from '@/components/shared/Navbar';
 import { FestiveParticles } from '@/components/three/FestiveParticles';
 import { ChristmasLights } from '@/components/customer/ChristmasLights';
+import { ChristmasBannerBackdrop } from '@/components/customer/ChristmasBannerBackdrop';
 import { BucketContentsShowcase } from '@/components/customer/BucketContentsShowcase';
 import { LiveInventoryGauge } from '@/components/customer/LiveInventoryGauge';
 import {
@@ -63,6 +64,7 @@ export default function HomePage() {
   // Form fields
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
   const [address, setAddress] = useState('');
   const [pincode, setPincode] = useState('');
   const [quantity, setQuantity] = useState<number>(1);
@@ -94,8 +96,14 @@ export default function HomePage() {
   const handleOpenPayment = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
-    if (!customerName.trim() || !customerPhone.trim() || !address.trim() || !pincode.trim()) {
-      setFormError('Please complete your Name, Phone Number, Address, and Pincode.');
+    if (
+      !customerName.trim() ||
+      !customerPhone.trim() ||
+      !customerEmail.trim() ||
+      !address.trim() ||
+      !pincode.trim()
+    ) {
+      setFormError('Please complete your Name, Phone Number, Email ID, Address, and Pincode.');
       return;
     }
     if (quantity < 1) {
@@ -111,6 +119,7 @@ export default function HomePage() {
     setOrderResult(null);
     setCustomerName('');
     setCustomerPhone('');
+    setCustomerEmail('');
     setAddress('');
     setPincode('');
     setQuantity(1);
@@ -126,6 +135,7 @@ export default function HomePage() {
       body: JSON.stringify({
         customerName,
         customerPhone,
+        customerEmail,
         address,
         pincode,
         areaCode: selectedArea,
@@ -160,8 +170,10 @@ export default function HomePage() {
       <Navbar />
       <ChristmasLights />
 
-      {/* HERO SECTION */}
-      <section className="relative z-10 mx-auto max-w-7xl px-4 pb-10 pt-8 sm:px-6 lg:px-8 lg:pt-14">
+      {/* HERO BANNER SECTION */}
+      <section className="relative z-10 overflow-hidden border-b border-amber-500/15 bg-gradient-to-b from-[#1d0709]/80 via-[#140607]/60 to-transparent">
+        <ChristmasBannerBackdrop />
+        <div className="relative z-10 mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 lg:px-8 lg:pt-14">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
           {/* Left Hero Copy */}
           <motion.div
@@ -224,6 +236,7 @@ export default function HomePage() {
             <BiryaniBucket3D />
           </motion.div>
         </div>
+        </div>
       </section>
 
       {/* 4 ITEMS INSIDE 1 BUCKET */}
@@ -282,6 +295,20 @@ export default function HomePage() {
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="e.g. Johnathan Fernandes"
+                    className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-amber-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amber-200/80">
+                    Email ID *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={customerEmail}
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    placeholder="e.g. john@example.com"
                     className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-amber-400"
                   />
                 </div>

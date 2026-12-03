@@ -371,7 +371,10 @@ export default function SuperAdminDashboard() {
                     <td className="px-5 py-3.5 font-bold text-amber-300">{o.orderCode}</td>
                     <td className="px-5 py-3.5 font-bold">Area {o.areaCode}</td>
                     <td className="px-5 py-3.5">
-                      {o.customerName} ({o.customerPhone})
+                      <div>{o.customerName} ({o.customerPhone})</div>
+                      {o.customerEmail && (
+                        <div className="text-[11px] text-amber-200/60">{o.customerEmail}</div>
+                      )}
                     </td>
                     <td className="px-5 py-3.5 font-extrabold">{o.quantity}</td>
                     <td className="px-5 py-3.5">
