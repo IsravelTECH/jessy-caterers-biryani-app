@@ -133,7 +133,7 @@ export default function SuperAdminDashboard() {
               <Package className="h-5 w-5" />
             </div>
             <p className="mt-2 font-serif text-2xl font-extrabold text-white">
-              {campaign?.totalSoldBuckets ?? 0} / {campaign?.maxBuckets ?? 2000}
+              {campaign?.totalSoldBuckets ?? 0} / {campaign?.maxBuckets ?? 1000}
             </p>
           </div>
 
@@ -178,14 +178,14 @@ export default function SuperAdminDashboard() {
             <div className="flex items-center gap-2.5">
               <AlertTriangle className="h-5 w-5 text-amber-300" />
               <h2 className="font-serif text-xl font-bold text-white">
-                &gt; 2,000 Bucket Overflow Approval Queue ({overflowQueue.length})
+                &gt; 1,000 Bucket Overflow Approval Queue ({overflowQueue.length})
               </h2>
             </div>
           </div>
 
           {overflowQueue.length === 0 ? (
             <p className="text-xs text-amber-100/70">
-              No pending overflow requests right now. Whenever an order crosses the 2,000-bucket cap, it will appear here for your Accept / Reject decision.
+              No pending overflow requests right now. Whenever an order crosses the 1,000-bucket cap, it will appear here for your Accept / Reject decision.
             </p>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -376,7 +376,9 @@ export default function SuperAdminDashboard() {
                         <div className="text-[11px] text-amber-200/60">{o.customerEmail}</div>
                       )}
                     </td>
-                    <td className="px-5 py-3.5 font-extrabold">{o.quantity}</td>
+                    <td className="px-5 py-3.5 font-extrabold">
+                      {o.quantity} ({o.biryaniType || 'CHICKEN'})
+                    </td>
                     <td className="px-5 py-3.5">
                       ₹{o.totalAmount.toLocaleString('en-IN')} ({o.paymentMethod})
                     </td>

@@ -62,6 +62,7 @@ export async function POST(req: NextRequest) {
       address,
       pincode,
       areaCode,
+      biryaniType,
       quantity,
       paymentMethod,
     } = body;
@@ -89,11 +90,17 @@ export async function POST(req: NextRequest) {
       ? paymentMethod
       : 'UPI';
 
+    const validBiryaniType = ['CHICKEN', 'MUTTON'].includes(
+      String(biryaniType).toUpperCase()
+    )
+      ? String(biryaniType).toUpperCase()
+      : 'CHICKEN';
+
     const result = await prisma.$transaction(async (tx) => {
       const config = await tx.campaignConfig.findUnique({
         where: { id: 'christmas-2026' },
       });
-      const maxBuckets = config?.maxBuckets ?? 2000;
+      const maxBuckets = config?.maxBuckets ?? 1000;
       const unitPrice = config?.bucketPrice ?? 999;
 
       const activeAgg = await tx.order.aggregate({
@@ -124,6 +131,7 @@ export async function POST(req: NextRequest) {
           address: String(address).trim(),
           pincode: String(pincode).trim(),
           areaCode,
+          biryaniType: validBiryaniType,
           quantity: qty,
           unitPrice,
           totalAmount: qty * unitPrice,

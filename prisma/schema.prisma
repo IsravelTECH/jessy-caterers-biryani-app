@@ -31,7 +31,7 @@ model AreaAdmin {
 model CampaignConfig {
   id          String   @id @default("christmas-2026")
   title       String   @default("Jessy Caterers Christmas Biryani Bucket")
-  maxBuckets  Int      @default(2000)
+  maxBuckets  Int      @default(1000)
   bucketPrice Int      @default(999)
   updatedAt   DateTime @updatedAt
 }
@@ -45,6 +45,7 @@ model Order {
   address           String
   pincode           String
   areaCode          String   // "A" | "B" | "C"
+  biryaniType       String   @default("CHICKEN") // "CHICKEN" | "MUTTON"
   quantity          Int
   unitPrice         Int
   totalAmount       Int

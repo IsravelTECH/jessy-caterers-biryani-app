@@ -20,7 +20,6 @@ function useBucketBrandTexture() {
     tex.anisotropy = 8;
 
     const drawLabel = (logoImg?: HTMLImageElement) => {
-      // Rich Crimson Bucket Background
       const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
       grad.addColorStop(0, '#D10A18');
       grad.addColorStop(0.5, '#B30612');
@@ -28,12 +27,10 @@ function useBucketBrandTexture() {
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Subtle Gold Top & Bottom Decorative Stripes
       ctx.fillStyle = '#F5C451';
       ctx.fillRect(0, 26, canvas.width, 10);
       ctx.fillRect(0, canvas.height - 36, canvas.width, 10);
 
-      // Draw Front (25% UV) & Back (75% UV) Brand Panels (180 degrees apart)
       const centers = [canvas.width * 0.25, canvas.width * 0.75];
 
       centers.forEach((cx) => {
@@ -72,7 +69,6 @@ function useBucketBrandTexture() {
           ctx.fillText('JC', cx, logoY + 32);
         }
 
-        // Brand Name: JESSY CATERERS
         ctx.textAlign = 'center';
         ctx.fillStyle = '#FFFDF8';
         ctx.font = 'bold 76px Georgia, serif';
@@ -80,13 +76,11 @@ function useBucketBrandTexture() {
         ctx.shadowBlur = 12;
         ctx.fillText('JESSY CATERERS', cx, 495);
 
-        // Festive Subtitle
         ctx.shadowBlur = 0;
         ctx.fillStyle = '#FDE047';
         ctx.font = 'bold 34px sans-serif';
         ctx.fillText('CHRISTMAS BIRYANI BUCKET', cx, 558);
 
-        // Serves 7-8 Pill
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
         ctx.beginPath();
         ctx.roundRect(cx - 170, 588, 340, 52, 26);
@@ -105,7 +99,6 @@ function useBucketBrandTexture() {
       tex.needsUpdate = true;
     };
 
-    // Draw immediately synchronously so texture is never blank/white
     drawLabel(undefined);
 
     const img = new window.Image();
@@ -113,6 +106,102 @@ function useBucketBrandTexture() {
     img.src = '/images/jc-icon.png';
     img.onload = () => drawLabel(img);
 
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      texture?.dispose();
+    };
+  }, [texture]);
+
+  return texture;
+}
+
+/**
+ * Procedural high-detail Biryani Rice texture (saffron & white basmati grains,
+ * caramelized onions, roasted cashews, coriander leaves & spiced masala).
+ */
+function useBiryaniRiceTexture() {
+  const texture = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 1024;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    // Warm spiced saffron base
+    const baseGrad = ctx.createRadialGradient(512, 512, 60, 512, 512, 512);
+    baseGrad.addColorStop(0, '#f59e0b');
+    baseGrad.addColorStop(0.55, '#d97706');
+    baseGrad.addColorStop(1, '#92400e');
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    // Deterministic pseudo-random helper
+    let seed = 42;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    const riceColors = [
+      '#fef3c7', // white/cream basmati
+      '#fde68a', // light saffron
+      '#fbbf24', // golden saffron
+      '#f59e0b', // deep saffron
+      '#ea580c', // masala coated grain
+      '#fffbeb', // steamed white grain
+    ];
+
+    // Draw 4,200 individual basmati rice grains
+    for (let i = 0; i < 4200; i++) {
+      const x = rand() * 1024;
+      const y = rand() * 1024;
+      const angle = rand() * Math.PI * 2;
+      const len = 10 + rand() * 11;
+      const wid = 2.6 + rand() * 1.4;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = riceColors[Math.floor(rand() * riceColors.length)];
+      ctx.beginPath();
+      ctx.ellipse(0, 0, len / 2, wid / 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Caramelized crispy fried onions (birista)
+    for (let i = 0; i < 180; i++) {
+      const x = rand() * 1024;
+      const y = rand() * 1024;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rand() * Math.PI);
+      ctx.strokeStyle = '#7c2d12';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 8 + rand() * 8, 0, Math.PI * 0.9);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Fresh chopped coriander & mint specks
+    for (let i = 0; i < 160; i++) {
+      const x = rand() * 1024;
+      const y = rand() * 1024;
+      ctx.fillStyle = i % 2 === 0 ? '#15803d' : '#22c55e';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 5, 2.8, rand() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
     return tex;
   }, []);
 
@@ -143,7 +232,7 @@ function SteamParticles() {
     groupRef.current.children.forEach((child, idx) => {
       const puff = puffs[idx];
       const cycle = ((t * puff.speed + puff.offset) % 3) / 3;
-      child.position.y = 1.05 + cycle * 1.4;
+      child.position.y = 1.25 + cycle * 1.45;
       child.position.x = puff.x + Math.sin(t * 1.5 + puff.offset) * 0.12;
       const scale = Math.sin(cycle * Math.PI) * 0.28 + 0.05;
       child.scale.setScalar(scale);
@@ -153,12 +242,12 @@ function SteamParticles() {
   return (
     <group ref={groupRef}>
       {puffs.map((p, i) => (
-        <mesh key={i} position={[p.x, 1.1, p.z]}>
+        <mesh key={i} position={[p.x, 1.3, p.z]}>
           <sphereGeometry args={[0.45, 16, 16]} />
           <meshStandardMaterial
             color="#fff7e6"
             transparent
-            opacity={0.22}
+            opacity={0.2}
             roughness={1}
             depthWrite={false}
           />
@@ -236,18 +325,18 @@ function OrbitingStars() {
   const starsRef = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     if (starsRef.current) {
-      starsRef.current.rotation.y = clock.getElapsedTime() * 0.45;
+      starsRef.current.rotation.y = clock.getElapsedTime() * 0.5;
     }
   });
 
   return (
     <group ref={starsRef}>
-      {[0, 1, 2].map((i) => {
-        const angle = (i * Math.PI * 2) / 3;
+      {[0, 1, 2, 3].map((i) => {
+        const angle = (i * Math.PI * 2) / 4;
         return (
           <mesh
             key={i}
-            position={[Math.cos(angle) * 1.9, 0.45 + (i % 2) * 0.35, Math.sin(angle) * 1.9]}
+            position={[Math.cos(angle) * 1.95, 0.45 + (i % 2) * 0.35, Math.sin(angle) * 1.95]}
             rotation={[0.4, angle, 0.2]}
           >
             <octahedronGeometry args={[0.14, 0]} />
@@ -265,20 +354,96 @@ function OrbitingStars() {
   );
 }
 
+function BiryaniTopMound() {
+  const riceTexture = useBiryaniRiceTexture();
+
+  // Individual 3D rice grain clusters & spiced meat/garnish pieces piled high
+  const chickenPieces = useMemo(
+    () => [
+      { pos: [-0.22, 1.18, 0.18] as [number, number, number], rot: [0.3, 0.5, 0.2] as [number, number, number], scale: [0.24, 0.14, 0.16] as [number, number, number] },
+      { pos: [0.26, 1.16, -0.08] as [number, number, number], rot: [-0.2, 1.1, 0.4] as [number, number, number], scale: [0.22, 0.13, 0.15] as [number, number, number] },
+      { pos: [0.02, 1.24, -0.22] as [number, number, number], rot: [0.4, -0.4, 0.1] as [number, number, number], scale: [0.2, 0.12, 0.14] as [number, number, number] },
+      { pos: [-0.08, 1.26, 0.02] as [number, number, number], rot: [0.1, 0.8, -0.3] as [number, number, number], scale: [0.25, 0.14, 0.16] as [number, number, number] },
+    ],
+    []
+  );
+
+  const garnishes = useMemo(
+    () => [
+      { pos: [0.35, 1.12, 0.35] as [number, number, number], color: '#15803d', size: 0.065 },
+      { pos: [-0.42, 1.1, 0.22] as [number, number, number], color: '#16a34a', size: 0.06 },
+      { pos: [0.18, 1.22, 0.25] as [number, number, number], color: '#fef08a', size: 0.05 },
+      { pos: [-0.25, 1.15, -0.35] as [number, number, number], color: '#15803d', size: 0.065 },
+      { pos: [0.48, 1.04, -0.24] as [number, number, number], color: '#22c55e', size: 0.055 },
+      { pos: [0.05, 1.3, 0.12] as [number, number, number], color: '#22c55e', size: 0.06 },
+      { pos: [-0.35, 1.06, 0.45] as [number, number, number], color: '#fde047', size: 0.045 },
+    ],
+    []
+  );
+
+  return (
+    <group>
+      {/* Main Textured Biryani Rice Dome (Piled High Above Rim) */}
+      <mesh position={[0, 0.86, 0]} scale={[1.04, 0.48, 1.04]}>
+        <sphereGeometry args={[1.08, 48, 32]} />
+        <meshStandardMaterial
+          map={riceTexture ?? undefined}
+          color="#ffffff"
+          roughness={0.82}
+          metalness={0.04}
+        />
+      </mesh>
+
+      {/* Top Peak Biryani Mound */}
+      <mesh position={[0, 1.12, 0]} scale={[0.72, 0.32, 0.72]}>
+        <sphereGeometry args={[0.92, 32, 24]} />
+        <meshStandardMaterial
+          map={riceTexture ?? undefined}
+          color="#ffffff"
+          roughness={0.85}
+          metalness={0.04}
+        />
+      </mesh>
+
+      {/* Roasted Spiced Chicken / Mutton Pieces on Top */}
+      {chickenPieces.map((p, idx) => (
+        <mesh key={idx} position={p.pos} rotation={p.rot} scale={p.scale}>
+          <dodecahedronGeometry args={[1, 1]} />
+          <meshStandardMaterial color="#b43c12" roughness={0.55} metalness={0.08} />
+        </mesh>
+      ))}
+
+      {/* Fresh Coriander, Mint & Roasted Cashew Garnishes */}
+      {garnishes.map((g, idx) => (
+        <mesh key={idx} position={g.pos} rotation={[idx * 0.5, idx * 0.7, 0]}>
+          <dodecahedronGeometry args={[g.size, 0]} />
+          <meshStandardMaterial color={g.color} roughness={0.5} />
+        </mesh>
+      ))}
+
+      {/* Green Chili Accent */}
+      <mesh position={[0.14, 1.19, 0.38]} rotation={[0.4, 0.6, 0.9]}>
+        <capsuleGeometry args={[0.028, 0.22, 6, 12]} />
+        <meshStandardMaterial color="#16a34a" roughness={0.35} />
+      </mesh>
+    </group>
+  );
+}
+
 function BiryaniBucketModel() {
   const bucketRef = useRef<THREE.Group>(null);
   const brandTexture = useBucketBrandTexture();
 
   useFrame(({ clock }) => {
     if (bucketRef.current) {
-      bucketRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.35) * 0.22;
+      bucketRef.current.rotation.y = Math.sin(clock.getElapsedTime() * 0.4) * 0.25;
     }
   });
 
   return (
     <group position={[0, -0.3, 0]}>
-      <ChristmasTree3D position={[-1.85, -0.85, -0.45]} scale={0.95} />
-      <ChristmasTree3D position={[1.85, -0.85, -0.35]} scale={0.85} />
+      <ChristmasTree3D position={[-1.9, -0.85, -0.45]} scale={0.95} />
+      <ChristmasTree3D position={[1.9, -0.85, -0.35]} scale={0.85} />
 
       <mesh position={[-1.25, -0.78, 0.55]} rotation={[0, 0.35, 0]}>
         <boxGeometry args={[0.34, 0.3, 0.34]} />
@@ -289,7 +454,7 @@ function BiryaniBucketModel() {
         <meshStandardMaterial color="#D4AF37" metalness={0.75} roughness={0.25} />
       </mesh>
 
-      <Float speed={2.2} rotationIntensity={0.18} floatIntensity={0.48}>
+      <Float speed={2.4} rotationIntensity={0.22} floatIntensity={0.52}>
         <group ref={bucketRef}>
           {/* Main Crimson Bucket Body with Front & Back Jessy Caterers Logo + Name */}
           <mesh position={[0, 0, 0]} rotation={[0, -Math.PI / 2, 0]} castShadow>
@@ -338,25 +503,8 @@ function BiryaniBucketModel() {
             />
           </mesh>
 
-          {/* Saffron Biryani Mound */}
-          <mesh position={[0, 0.82, 0]} scale={[1, 0.42, 1]}>
-            <sphereGeometry args={[1.08, 32, 24]} />
-            <meshStandardMaterial color="#e59a24" roughness={0.72} metalness={0.05} />
-          </mesh>
-
-          {/* Spice & Garnish Accents */}
-          {[
-            [0.35, 1.06, 0.25, '#15803d'],
-            [-0.38, 1.04, 0.18, '#b91c1c'],
-            [0.1, 1.12, -0.32, '#fef08a'],
-            [-0.2, 1.08, -0.25, '#166534'],
-            [0.45, 0.98, -0.2, '#facc15'],
-          ].map(([x, y, z, col], i) => (
-            <mesh key={i} position={[x as number, y as number, z as number]}>
-              <dodecahedronGeometry args={[0.1, 0]} />
-              <meshStandardMaterial color={col as string} roughness={0.4} />
-            </mesh>
-          ))}
+          {/* Textured Biryani Rice Mound & Spiced Pieces */}
+          <BiryaniTopMound />
 
           <SteamParticles />
           <OrbitingStars />
@@ -374,13 +522,13 @@ export function BiryaniBucket3D() {
       </div>
 
       <Canvas
-        camera={{ position: [0, 1.35, 4.8], fov: 42 }}
+        camera={{ position: [0, 1.55, 4.75], fov: 42 }}
         dpr={[1, 2]}
         gl={{ antialias: true, alpha: true }}
       >
-        <ambientLight intensity={0.9} />
-        <directionalLight position={[4, 6, 4]} intensity={1.9} color="#fff5db" />
-        <directionalLight position={[-4, 4, -4]} intensity={1.1} color="#fff5db" />
+        <ambientLight intensity={0.95} />
+        <directionalLight position={[4, 6, 4]} intensity={1.95} color="#fff5db" />
+        <directionalLight position={[-4, 4, -4]} intensity={1.15} color="#fff5db" />
         <pointLight position={[0, -2, 3]} intensity={0.9} color="#f59e0b" />
 
         <BiryaniBucketModel />
@@ -402,13 +550,13 @@ export function BiryaniBucket3D() {
           enablePan={false}
           autoRotate
           autoRotateSpeed={1.25}
-          minPolarAngle={Math.PI / 3.2}
+          minPolarAngle={Math.PI / 3.4}
           maxPolarAngle={Math.PI / 2.1}
         />
       </Canvas>
 
       <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-amber-400/30 bg-black/55 px-3.5 py-1 text-[11px] font-medium text-amber-200/90 backdrop-blur-md">
-        Drag to rotate 3D Bucket • Front &amp; Back Jessy Caterers Branding
+        Drag to rotate 3D Biryani Bucket • Chicken &amp; Mutton Available
       </div>
     </div>
   );

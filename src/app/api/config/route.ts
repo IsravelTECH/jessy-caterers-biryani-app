@@ -21,7 +21,7 @@ export async function GET() {
       }),
     ]);
 
-    const maxBuckets = config?.maxBuckets ?? 2000;
+    const maxBuckets = config?.maxBuckets ?? 1000;
     const bucketPrice = config?.bucketPrice ?? 999;
     const totalSoldBuckets = activeAgg._sum.quantity ?? 0;
     const remainingBuckets = Math.max(0, maxBuckets - totalSoldBuckets);

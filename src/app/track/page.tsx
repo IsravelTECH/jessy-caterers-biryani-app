@@ -35,7 +35,7 @@ export default function TrackOrderPage() {
       case 'PENDING_SUPER_ADMIN_APPROVAL':
         return (
           <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/40 bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-300">
-            <Clock className="h-3.5 w-3.5" /> Awaiting Super Admin Approval (&gt;2,000 Cap)
+            <Clock className="h-3.5 w-3.5" /> Awaiting Super Admin Approval (&gt;1,000 Cap)
           </span>
         );
       case 'REJECTED':

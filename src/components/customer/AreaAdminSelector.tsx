@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, Phone, UserCheck, Compass } from 'lucide-react';
+import { MapPin, Phone, UserCheck, Compass, CalendarClock, Truck } from 'lucide-react';
 
 export interface AreaAdminInfo {
   id: string;
@@ -137,6 +137,32 @@ export function AreaAdminSelector({
                   <span className="font-medium text-amber-200/90">
                     {activeAdmin.pincodeRange}
                   </span>
+                </div>
+              </div>
+
+              {/* Order Deadline & Pickup/Delivery Window (For All Areas) */}
+              <div className="mt-1 grid grid-cols-1 gap-2 rounded-xl border border-amber-400/30 bg-black/40 p-3 sm:col-span-2 sm:grid-cols-2">
+                <div className="flex items-start gap-2">
+                  <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase text-rose-300">
+                      Order Deadline
+                    </span>
+                    <span className="font-semibold text-white">
+                      Before 24.12.2026 (9:30 AM)
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <Truck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                  <div>
+                    <span className="block text-[10px] font-bold uppercase text-emerald-300">
+                      Pickup / Delivery Window
+                    </span>
+                    <span className="font-semibold text-white">
+                      After 25.12.2026 (11:30 AM)
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

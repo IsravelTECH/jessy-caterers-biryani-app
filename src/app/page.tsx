@@ -53,14 +53,15 @@ interface CampaignData {
 export default function HomePage() {
   const [campaign, setCampaign] = useState<CampaignData>({
     title: 'Jessy Caterers Christmas Biryani Bucket',
-    maxBuckets: 2000,
+    maxBuckets: 1000,
     bucketPrice: 999,
     totalSoldBuckets: 0,
-    remainingBuckets: 2000,
+    remainingBuckets: 1000,
     isCapReached: false,
   });
   const [areaAdmins, setAreaAdmins] = useState<AreaAdminInfo[]>([]);
   const [selectedArea, setSelectedArea] = useState<'A' | 'B' | 'C'>('A');
+  const [biryaniType, setBiryaniType] = useState<'CHICKEN' | 'MUTTON'>('CHICKEN');
 
   // Form fields
   const [customerName, setCustomerName] = useState('');
@@ -125,6 +126,7 @@ export default function HomePage() {
     setPincode('');
     setQuantity(1);
     setSelectedArea('A');
+    setBiryaniType('CHICKEN');
     setFormError('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -140,6 +142,7 @@ export default function HomePage() {
         address,
         pincode,
         areaCode: selectedArea,
+        biryaniType,
         quantity,
         paymentMethod,
       }),
@@ -351,6 +354,40 @@ export default function HomePage() {
                     placeholder="Door No, Street, Landmark..."
                     className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-amber-400"
                   />
+                </div>
+
+                {/* Biryani Type: Chicken or Mutton */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amber-200/80">
+                    Biryani Preference (Chicken / Mutton) *
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    {(
+                      [
+                        { id: 'CHICKEN', label: 'Chicken Biryani', tag: 'Classic Festive' },
+                        { id: 'MUTTON', label: 'Mutton Biryani', tag: 'Royal Feast' },
+                      ] as const
+                    ).map((opt) => {
+                      const active = biryaniType === opt.id;
+                      return (
+                        <motion.button
+                          key={opt.id}
+                          type="button"
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => setBiryaniType(opt.id)}
+                          className={`rounded-xl border px-3.5 py-2.5 text-left transition-all ${
+                            active
+                              ? 'border-amber-400 bg-gradient-to-r from-[#C80815]/55 to-amber-600/30 text-white shadow-md'
+                              : 'border-white/15 bg-black/40 text-amber-100/75 hover:border-amber-400/40'
+                          }`}
+                        >
+                          <span className="block text-xs font-extrabold">{opt.label}</span>
+                          <span className="block text-[10px] text-amber-300/80">{opt.tag}</span>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Unlimited Quantity Picker */}

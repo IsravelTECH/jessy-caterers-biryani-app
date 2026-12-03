@@ -4,14 +4,16 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  // 1. Campaign Config (2000 Buckets Cap)
+  // 1. Campaign Config (1000 Buckets Cap)
   await prisma.campaignConfig.upsert({
     where: { id: 'christmas-2026' },
-    update: {},
+    update: {
+      maxBuckets: 1000,
+    },
     create: {
       id: 'christmas-2026',
       title: 'Jessy Caterers Christmas Biryani Bucket',
-      maxBuckets: 2000,
+      maxBuckets: 1000,
       bucketPrice: 999,
     },
   });
@@ -20,34 +22,43 @@ async function main() {
   const areaAdmins = [
     {
       areaCode: 'A',
-      zoneName: 'Zone A — North & Central Hub',
-      adminName: 'Arun Kumar (Admin A)',
-      phone: '+91 98401 11223',
-      address: 'No. 42, St. Marys Christmas Kitchen, Anna Nagar East, Chennai - 600102',
-      pincodeRange: '600001 – 600040, 600102',
+      zoneName: 'Zone A — Thirunindravur',
+      adminName: 'Admin A — Thirunindravur Hub',
+      phone: '9629231504',
+      address:
+        'Jessy Caterers, 528, Ponnamal Nagar, Nadukuthagai, Thirunindravur, Tamil Nadu 602024',
+      pincodeRange: '602024',
     },
     {
       areaCode: 'B',
-      zoneName: 'Zone B — South & OMR Hub',
-      adminName: 'Blessy Thomas (Admin B)',
-      phone: '+91 98402 44556',
-      address: 'Plot 18, Bethlehem Avenue, Velachery Main Road, Chennai - 600042',
-      pincodeRange: '600041 – 600080, 600096',
+      zoneName: 'Zone B — Avadi',
+      adminName: 'Admin B — Avadi Hub',
+      phone: '8148272300',
+      address:
+        'APR Party Hall, 3, Jothi Ramalingam St, near Avadi Bus Depot, Bhaktavatsala Puram, Vasantham Nagar, Bakthavachalapuram, Avadi, Tamil Nadu 600054',
+      pincodeRange: '600054',
     },
     {
       areaCode: 'C',
-      zoneName: 'Zone C — West & Suburban Hub',
-      adminName: 'Caleb Joseph (Admin C)',
-      phone: '+91 98403 77889',
-      address: 'No. 9, Royal Feast Pavilion, Porur Trunk Road, Chennai - 600116',
-      pincodeRange: '600081 – 600125',
+      zoneName: 'Zone C — Padi (TVS Lucas)',
+      adminName: 'Admin C — Padi Pickup Hub',
+      phone: '9962970100',
+      address:
+        'Padi — TVS Lucas (Under the Bridge), Padi, Chennai',
+      pincodeRange: '600050',
     },
   ];
 
   for (const admin of areaAdmins) {
     await prisma.areaAdmin.upsert({
       where: { areaCode: admin.areaCode },
-      update: {},
+      update: {
+        zoneName: admin.zoneName,
+        adminName: admin.adminName,
+        phone: admin.phone,
+        address: admin.address,
+        pincodeRange: admin.pincodeRange,
+      },
       create: admin,
     });
   }

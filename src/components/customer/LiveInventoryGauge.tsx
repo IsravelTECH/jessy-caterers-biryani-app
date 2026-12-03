@@ -73,7 +73,7 @@ export function LiveInventoryGauge({
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
           <div>
             <p className="font-bold text-amber-200">
-              2,000-Bucket Cap Crossed — Super Admin Approval Required
+              {maxBuckets.toLocaleString()}-Bucket Cap Crossed — Super Admin Approval Required
             </p>
             <p className="mt-0.5 text-amber-100/80">
               Ordering <strong>{requestedQty}</strong> buckets exceeds the remaining{' '}

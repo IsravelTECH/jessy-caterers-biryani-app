@@ -43,7 +43,7 @@ export function Navbar() {
               </span>
             </div>
             <p className="text-[11px] text-amber-200/70">
-              Royal Christmas Biryani Bucket • 2,000 Exclusive
+              Royal Christmas Biryani Bucket • 1,000 Exclusive
             </p>
           </div>
         </Link>

@@ -220,7 +220,10 @@ export default function AreaAdminDashboard() {
                         {order.address} ({order.pincode})
                       </td>
                       <td className="px-5 py-4 font-extrabold text-white">
-                        {order.quantity}
+                        <div>{order.quantity}</div>
+                        <div className="text-[10px] font-semibold text-amber-300">
+                          {order.biryaniType || 'CHICKEN'}
+                        </div>
                       </td>
                       <td className="px-5 py-4">
                         <button

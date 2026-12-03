@@ -27,6 +27,7 @@ interface OrderResult {
     address: string;
     pincode: string;
     areaCode: string;
+    biryaniType?: string;
     quantity: number;
     totalAmount: number;
     paymentMethod: string;
@@ -118,7 +119,7 @@ export function PaymentModal({
 
                 {isOverflow && (
                   <div className="mt-3 rounded-xl border border-amber-400/40 bg-amber-500/15 p-3 text-xs text-amber-100">
-                    This order crosses the <strong>2,000-bucket</strong> limit. Choose your preferred payment method — it will be routed to the <strong>Super Admin</strong> for instant Accept / Reject approval.
+                    This order crosses the <strong>1,000-bucket</strong> limit. Choose your preferred payment method — it will be routed to the <strong>Super Admin</strong> for instant Accept / Reject approval.
                   </div>
                 )}
 
@@ -294,8 +295,14 @@ export function PaymentModal({
                   <div className="flex justify-between">
                     <span className="text-amber-200/60">Christmas Buckets</span>
                     <span className="font-bold text-amber-300">
-                      {orderResult.order.quantity} Buckets (Feeds ~
+                      {orderResult.order.quantity} × {orderResult.order.biryaniType === 'MUTTON' ? 'Mutton' : 'Chicken'} (Feeds ~
                       {orderResult.order.quantity * 7}–{orderResult.order.quantity * 8})
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-amber-200/60">Pickup / Delivery</span>
+                    <span className="font-semibold text-emerald-300">
+                      After 25.12.2026 (11:30 AM)
                     </span>
                   </div>
                   <div className="flex justify-between">
