@@ -400,11 +400,11 @@ function useSideDishTextures() {
       return tex;
     };
 
-    // Real photo crops from jessy-black-bucket-v2.jpg for each of the 4 bowls
-    const brinjal = makeRealDishTex(0.13, 0.66, 0.18, 0.09, '#5c2410');
-    const halwa = makeRealDishTex(0.32, 0.72, 0.17, 0.1, '#d97706');
-    const raita = makeRealDishTex(0.54, 0.72, 0.18, 0.09, '#f1f5f9');
-    const chicken65 = makeRealDishTex(0.68, 0.59, 0.21, 0.11, '#b91c1c');
+    // Tighter center-food crops from jessy-black-bucket-v2.jpg (zero bowl-rim bleed)
+    const brinjal = makeRealDishTex(0.14, 0.67, 0.15, 0.055, '#5c2410');
+    const halwa = makeRealDishTex(0.34, 0.73, 0.14, 0.065, '#d97706');
+    const raita = makeRealDishTex(0.56, 0.73, 0.15, 0.055, '#f1f5f9');
+    const chicken65 = makeRealDishTex(0.7, 0.61, 0.16, 0.075, '#b91c1c');
 
     return { brinjal, halwa, raita, chicken65 };
   }, []);
@@ -426,20 +426,44 @@ function SideDishBowls3D() {
   const textures = useSideDishTextures();
   const groupRef = useRef<THREE.Group>(null);
 
+  // Planar-UV displaced mound geometry (zero seam, zero pole pinch)
+  const moundGeo = useMemo(() => {
+    const geo = new THREE.SphereGeometry(0.285, 36, 24, 0, Math.PI * 2, 0, Math.PI * 0.5);
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const bump =
+        Math.sin(x * 22 + z * 18) * 0.015 +
+        Math.cos(z * 26 - x * 20) * 0.012;
+      const factor = 1 + (y > 0.03 ? bump : 0);
+      const nx = x * factor;
+      const ny = y * factor;
+      const nz = z * factor;
+      pos.setXYZ(i, nx, ny, nz);
+      uv.setXY(i, nx / 0.58 + 0.5, nz / 0.58 + 0.5);
+    }
+    uv.needsUpdate = true;
+    geo.computeVertexNormals();
+    return geo;
+  }, []);
+
   useFrame(({ clock }) => {
     if (!groupRef.current) return;
     const t = clock.getElapsedTime();
     groupRef.current.children.forEach((child, i) => {
-      child.position.y = -0.82 + Math.sin(t * 2.1 + i * 1.1) * 0.05;
-      child.rotation.y = t * 0.3 + i;
+      child.position.y = -0.82 + Math.sin(t * 2.0 + i * 1.1) * 0.045;
+      child.rotation.y = Math.sin(t * 0.65 + i * 0.9) * 0.22;
     });
   });
 
   const bowls = [
-    { pos: [-1.22, -0.82, 1.05] as [number, number, number], tex: textures?.brinjal, heightScale: 0.32 },
-    { pos: [-0.44, -0.82, 1.34] as [number, number, number], tex: textures?.halwa, heightScale: 0.45 },
+    { pos: [-1.22, -0.82, 1.05] as [number, number, number], tex: textures?.brinjal, heightScale: 0.34 },
+    { pos: [-0.44, -0.82, 1.34] as [number, number, number], tex: textures?.halwa, heightScale: 0.46 },
     { pos: [0.44, -0.82, 1.34] as [number, number, number], tex: textures?.raita, heightScale: 0.28 },
-    { pos: [1.22, -0.82, 1.05] as [number, number, number], tex: textures?.chicken65, heightScale: 0.52 },
+    { pos: [1.22, -0.82, 1.05] as [number, number, number], tex: textures?.chicken65, heightScale: 0.54 },
   ];
 
   return (
@@ -456,14 +480,13 @@ function SideDishBowls3D() {
             <torusGeometry args={[0.31, 0.015, 10, 32]} />
             <meshStandardMaterial color="#D4AF37" metalness={0.8} roughness={0.2} />
           </mesh>
-          {/* Real Food Photo Mound Sitting Cleanly Above Rim */}
-          <mesh position={[0, 0.11, 0]} scale={[1, b.heightScale, 1]}>
-            <sphereGeometry args={[0.285, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
+          {/* Seamless Planar-UV Real Food Mound */}
+          <mesh geometry={moundGeo} position={[0, 0.105, 0]} scale={[1, b.heightScale, 1]}>
             <meshStandardMaterial
               map={b.tex ?? undefined}
               color="#ffffff"
-              roughness={0.85}
-              metalness={0.02}
+              roughness={0.9}
+              metalness={0.0}
             />
           </mesh>
         </group>
