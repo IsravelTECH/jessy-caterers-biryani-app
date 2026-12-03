@@ -86,7 +86,7 @@ export function BiryaniBucket3D() {
           }}
         >
           <Image
-            src="/images/real-biryani-bucket.jpg"
+            src="/images/jessy-black-bucket-v2.jpg"
             alt="Jessy Caterers Royal Christmas Biryani Bucket"
             fill
             priority

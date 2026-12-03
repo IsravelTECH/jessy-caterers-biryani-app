@@ -100,7 +100,7 @@ export function ChristmasGiftBoxSurprise() {
                 className="relative mx-auto my-5 h-60 w-60 overflow-hidden rounded-2xl border-2 border-amber-400/60 shadow-2xl"
               >
                 <Image
-                  src="/images/real-biryani-bucket.jpg"
+                  src="/images/jessy-black-bucket-v2.jpg"
                   alt="Jessy Caterers Royal Christmas Biryani Bucket"
                   fill
                   className="object-cover"
