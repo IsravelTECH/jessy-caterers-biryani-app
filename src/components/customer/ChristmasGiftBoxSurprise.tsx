@@ -40,7 +40,7 @@ export function ChristmasGiftBoxSurprise() {
         >
           <Gift className="h-5 w-5" />
         </motion.div>
-        <div>
+        <div className="hidden sm:block">
           <span className="block text-[10px] font-bold uppercase tracking-widest text-amber-300">
             Christmas Surprise
           </span>

@@ -14,9 +14,11 @@ import {
   TreePine,
   ShieldCheck,
   AlertCircle,
+  MessageCircle,
 } from 'lucide-react';
 import { AREA_LABELS, type AreaAdminInfo, type LocationCode } from './AreaAdminSelector';
 import { formatIndianPhone } from '@/lib/phone';
+import { buildShareWhatsAppUrl } from '@/lib/whatsapp';
 
 declare global {
   interface Window {
@@ -440,12 +442,22 @@ export function PaymentModal({
                   )}
                 </motion.div>
 
+                <a
+                  href={buildShareWhatsAppUrl(orderResult.order, orderResult.areaAdmin)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-600/25 py-3 text-xs font-extrabold text-emerald-200 transition hover:bg-emerald-600/40"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Save / Share Order Details on WhatsApp
+                </a>
+
                 <motion.button
                   type="button"
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={onReturnHome}
-                  className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#15803d] via-[#C80815] to-amber-600 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-red-950/60 transition hover:brightness-110"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#15803d] via-[#C80815] to-amber-600 py-3.5 text-sm font-extrabold text-white shadow-xl shadow-red-950/60 transition hover:brightness-110"
                 >
                   <Home className="h-4 w-4" />
                   Return to Home Page

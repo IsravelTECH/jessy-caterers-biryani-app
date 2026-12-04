@@ -14,9 +14,11 @@ import {
   Users,
   RefreshCw,
   Save,
+  MessageCircle,
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
 import { formatIndianPhone } from '@/lib/phone';
+import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
 
 export default function SuperAdminDashboard() {
   const router = useRouter();
@@ -418,6 +420,7 @@ export default function SuperAdminDashboard() {
                   <th className="px-5 py-3">Buckets</th>
                   <th className="px-5 py-3">Amount</th>
                   <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3">WhatsApp</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10 text-amber-50">
@@ -447,6 +450,17 @@ export default function SuperAdminDashboard() {
                     </td>
                     <td className="px-5 py-3.5 font-semibold">
                       {o.status.replaceAll('_', ' ')}
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <a
+                        href={buildCustomerWhatsAppUrl(o)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-600/25 px-3 py-1.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-600/40"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        Send
+                      </a>
                     </td>
                   </tr>
                 ))}

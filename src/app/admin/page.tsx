@@ -12,8 +12,10 @@ import {
   MapPin,
   Phone,
   RefreshCw,
+  MessageCircle,
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
+import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
 
 export default function AreaAdminDashboard() {
   const router = useRouter();
@@ -188,18 +190,19 @@ export default function AreaAdminDashboard() {
                   <th className="px-5 py-3.5">Buckets</th>
                   <th className="px-5 py-3.5">Payment</th>
                   <th className="px-5 py-3.5">Fulfillment</th>
+                  <th className="px-5 py-3.5">WhatsApp</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10 text-amber-50">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-5 py-8 text-center text-amber-200/60">
+                    <td colSpan={7} className="px-5 py-8 text-center text-amber-200/60">
                       Loading Area {user?.areaCode} orders...
                     </td>
                   </tr>
                 ) : orders.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-5 py-8 text-center text-amber-200/60">
+                    <td colSpan={7} className="px-5 py-8 text-center text-amber-200/60">
                       No orders in Area {user?.areaCode} yet.
                     </td>
                   </tr>
@@ -251,10 +254,21 @@ export default function AreaAdminDashboard() {
                           >
                             <option value="CONFIRMED">CONFIRMED</option>
                             <option value="PREPARING">PREPARING</option>
-                            <option value="OUT_FOR_DELIVERY">OUT FOR DELIVERY</option>
-                            <option value="DELIVERED">DELIVERED</option>
+                            <option value="OUT_FOR_DELIVERY">READY FOR PICKUP</option>
+                            <option value="DELIVERED">PICKED UP</option>
                           </select>
                         )}
+                      </td>
+                      <td className="px-5 py-4">
+                        <a
+                          href={buildCustomerWhatsAppUrl(order)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-600/25 px-3 py-1.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-600/40"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          Send
+                        </a>
                       </td>
                     </tr>
                   ))

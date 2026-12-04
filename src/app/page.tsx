@@ -153,41 +153,45 @@ export default function HomePage() {
       <Navbar />
       <ChristmasLights />
 
-      {/* HERO BANNER SECTION (FULL-BLEED VIDEO) */}
-      <section className="relative z-10 min-h-[460px] overflow-hidden border-b border-amber-500/20 sm:min-h-[580px] lg:min-h-[640px]">
-        {/* Full-Banner Background Video (Bright & Crystal Clear, Slight Zoom Crops Corner Watermark) */}
-        <video
-          src="/images/gemini_generated_video_8a56f98a.mp4"
-          autoPlay
-          loop
-          muted
-          playsInline
-          className="absolute inset-0 h-full w-full scale-[1.08] object-cover object-center brightness-110 contrast-105"
-        />
+      {/* HERO BANNER SECTION (16:9 Video + Clean Text on Mobile, Full-Bleed on Desktop) */}
+      <section className="relative z-10 overflow-hidden border-b border-amber-500/20 bg-gradient-to-b from-[#110707] via-[#180809] to-transparent md:min-h-[580px] md:bg-none lg:min-h-[640px]">
+        {/* Looping Video (Full 16:9 on mobile, Full-bleed background on md+) */}
+        <div className="relative aspect-video w-full overflow-hidden md:absolute md:inset-0 md:aspect-auto md:h-full">
+          <video
+            src="/images/gemini_generated_video_8a56f98a.mp4"
+            autoPlay
+            loop
+            muted
+            playsInline
+            className="h-full w-full scale-[1.06] object-cover object-center brightness-110 contrast-105 md:scale-[1.08]"
+          />
 
-        {/* Subtle Bottom-Right Corner Vignette to Ensure Zero Watermark */}
-        <div className="pointer-events-none absolute bottom-0 right-0 h-24 w-44 bg-gradient-to-tl from-[#110707]/90 via-[#110707]/35 to-transparent" />
+          {/* Subtle Bottom-Right Corner Vignette to Ensure Zero Watermark */}
+          <div className="pointer-events-none absolute bottom-0 right-0 h-14 w-28 bg-gradient-to-tl from-[#110707]/90 via-[#110707]/35 to-transparent md:h-24 md:w-44" />
 
-        {/* Light Left-Edge Scrim Only (Keeps Video Bright & Vivid) */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#110707]/60 via-[#110707]/15 to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#110707]/80 to-transparent" />
+          {/* Light Left-Edge Scrim on Desktop Only (Keeps Video Bright & Vivid) */}
+          <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#110707]/60 via-[#110707]/15 to-transparent md:block" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#110707] to-transparent md:h-16 md:from-[#110707]/80" />
+        </div>
 
-        <ChristmasBannerBackdrop />
+        <div className="hidden md:block">
+          <ChristmasBannerBackdrop />
+        </div>
 
-        <div className="relative z-20 mx-auto flex min-h-[460px] max-w-7xl items-center px-4 py-10 sm:min-h-[580px] sm:px-6 sm:py-14 lg:min-h-[640px] lg:px-8">
+        <div className="relative z-20 mx-auto max-w-7xl px-4 pb-8 pt-4 md:flex md:min-h-[580px] md:items-center md:px-6 md:py-14 lg:min-h-[640px] lg:px-8">
           <motion.div
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.65, ease: 'easeOut' }}
             className="max-w-xl"
           >
-            <h1 className="font-serif text-3xl font-extrabold leading-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)] sm:text-5xl lg:text-6xl">
+            <h1 className="font-serif text-[26px] font-extrabold leading-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)] sm:text-5xl lg:text-6xl">
               The Royal{' '}
               <span className="gold-shimmer">Christmas Biryani</span>{' '}
               Bucket
             </h1>
 
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-amber-50/90 drop-shadow sm:text-lg">
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-amber-50/90 drop-shadow sm:mt-4 sm:text-lg">
               Celebrate Christmas with{' '}
               <strong className="text-white">Jessy Caterers</strong>. Every
               signature bucket serves{' '}
@@ -198,21 +202,23 @@ export default function HomePage() {
               . Order as many buckets as you wish!
             </p>
 
-            <div className="mt-7 flex flex-wrap items-center gap-4">
+            <div className="mt-5 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
               <a
                 href="#order-section"
-                className="group inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#C80815] via-[#E11D48] to-amber-600 px-7 py-4 text-sm font-extrabold text-white shadow-2xl shadow-red-950/70 transition-all hover:scale-[1.03] hover:brightness-110"
+                className="group inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#C80815] via-[#E11D48] to-amber-600 px-5 py-3.5 text-xs font-extrabold text-white shadow-2xl shadow-red-950/70 transition-all hover:scale-[1.03] hover:brightness-110 sm:w-auto sm:gap-2.5 sm:px-7 sm:py-4 sm:text-sm"
               >
-                <ShoppingBag className="h-4 w-4" />
-                Order Now • Chicken ₹{BIRYANI_PRICES.CHICKEN.toLocaleString('en-IN')} | Mutton ₹{BIRYANI_PRICES.MUTTON.toLocaleString('en-IN')}
-                <ArrowDown className="h-4 w-4 transition-transform group-hover:translate-y-1" />
+                <ShoppingBag className="h-4 w-4 shrink-0" />
+                <span>
+                  Order Now • Chicken ₹{BIRYANI_PRICES.CHICKEN.toLocaleString('en-IN')} | Mutton ₹{BIRYANI_PRICES.MUTTON.toLocaleString('en-IN')}
+                </span>
+                <ArrowDown className="h-4 w-4 shrink-0 transition-transform group-hover:translate-y-1" />
               </a>
 
-              <div className="rounded-2xl border border-amber-400/35 bg-black/55 px-5 py-3 backdrop-blur-md">
+              <div className="flex items-center justify-between rounded-2xl border border-amber-400/35 bg-black/55 px-5 py-3 backdrop-blur-md sm:block">
                 <span className="block text-[10px] font-semibold uppercase tracking-wider text-amber-300/90">
                   Live Remaining
                 </span>
-                <span className="font-serif text-xl font-bold text-white">
+                <span className="font-serif text-lg font-bold text-white sm:text-xl">
                   {campaign.remainingBuckets.toLocaleString()} /{' '}
                   {campaign.maxBuckets.toLocaleString()}
                 </span>

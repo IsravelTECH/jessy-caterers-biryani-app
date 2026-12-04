@@ -195,7 +195,8 @@ export async function sendOrderConfirmationEmail(
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL
     ? process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')
     : 'https://order.jessycaterers.in';
-  const trackUrl = `${baseUrl}/track`;
+  const trackUrl = '';
+  void trackUrl;
   const adminUrl = `${baseUrl}/login`;
   const orderTime = new Date().toLocaleString('en-IN', {
     timeZone: 'Asia/Kolkata',
@@ -248,8 +249,6 @@ export async function sendOrderConfirmationEmail(
     `- Brinjal Pachadi`,
     `- Chicken 65 (16 Pieces)`,
     `- Bread Halwa`,
-    '',
-    `Track your order anytime at: ${trackUrl}`,
     '',
     `Wishing you and your loved ones a joyful Merry Christmas and a blessed, prosperous Happy New Year!`,
     '',
@@ -333,12 +332,6 @@ export async function sendOrderConfirmationEmail(
       <p style="margin:0;font-size:13px;line-height:1.6;color:#e7d7c1;">
         Signature Christmas Biryani (${isMutton ? 'Mutton' : 'Chicken'}) • Onion Raita • Brinjal Pachadi • Chicken 65 (16 Pieces) • Bread Halwa
       </p>
-    </div>
-
-    <div style="text-align:center;margin-bottom:22px;">
-      <a href="${escapeHtml(trackUrl)}" style="display:inline-block;background-color:#d4af37;color:#1a0809;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 26px;border-radius:999px;">
-        Track Your Order
-      </a>
     </div>
 
     <div style="background:linear-gradient(135deg,#2c1012,#1c0809);border:1px solid #8a6420;border-radius:12px;padding:16px 18px;text-align:center;">
@@ -554,7 +547,8 @@ export async function sendSuperAdminDecisionEmail(
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL
     ? process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')
     : 'https://order.jessycaterers.in';
-  const trackUrl = `${baseUrl}/track`;
+  const trackUrl = '';
+  void trackUrl;
   const hub = HUB_FALLBACK[order.areaCode];
   const hubPhone = formatHubPhone(hub?.phone ?? '+91 9629231504');
 
@@ -605,8 +599,6 @@ export async function sendSuperAdminDecisionEmail(
         `- Quantity: ${order.quantity} Bucket(s) (Serves ${servesRange})`,
         `- Total Amount: ${formattedTotal}`,
         `- Payment Method: ${order.paymentMethod} (${order.paymentStatus})`,
-        '',
-        `Track your order anytime at: ${trackUrl}`,
         '',
         `Wishing you and your family a joyful Merry Christmas and a blessed Happy New Year!`,
         '',
@@ -687,11 +679,6 @@ export async function sendSuperAdminDecisionEmail(
           <td align="right" style="color:#facc15;font-weight:bold;">${escapeHtml(formattedTotal)} (${escapeHtml(order.paymentMethod)})</td>
         </tr>
       </table>
-      <div style="text-align:center;margin-bottom:20px;">
-        <a href="${escapeHtml(trackUrl)}" style="display:inline-block;background-color:#d4af37;color:#1a0809;text-decoration:none;font-weight:bold;font-size:14px;padding:12px 26px;border-radius:999px;">
-          Track Your Order
-        </a>
-      </div>
       <div style="background:linear-gradient(135deg,#2c1012,#1c0809);border:1px solid #8a6420;border-radius:12px;padding:16px 18px;text-align:center;">
         <p style="margin:0 0 6px;font-size:15px;font-weight:bold;color:#facc15;">Merry Christmas &amp; Happy New Year!</p>
         <p style="margin:0;font-size:13px;line-height:1.5;color:#f3e8d8;">
