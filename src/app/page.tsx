@@ -169,29 +169,44 @@ export default function HomePage() {
           {/* Subtle Bottom-Right Corner Vignette to Ensure Zero Watermark */}
           <div className="pointer-events-none absolute bottom-0 right-0 h-14 w-28 bg-gradient-to-tl from-[#110707]/90 via-[#110707]/35 to-transparent md:h-24 md:w-44" />
 
-          {/* Light Left-Edge Scrim on Desktop Only (Keeps Video Bright & Vivid) */}
-          <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-[#110707]/60 via-[#110707]/15 to-transparent md:block" />
+          {/* Left-Edge Scrim (Mobile left-corner readability + Desktop full hero) */}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#110707]/85 via-[#110707]/35 to-transparent md:from-[#110707]/60 md:via-[#110707]/15" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#110707] to-transparent md:h-16 md:from-[#110707]/80" />
+
+          {/* Mobile-Only Left-Corner Banner Words */}
+          <div className="absolute inset-y-0 left-0 z-10 flex max-w-[58%] flex-col justify-center pl-4 pr-2 md:hidden">
+            <span className="mb-1.5 inline-block w-fit rounded-full border border-amber-400/45 bg-[#C80815]/55 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-widest text-amber-200">
+              Christmas 2026
+            </span>
+            <h1 className="font-serif text-[20px] font-extrabold leading-[1.15] text-white drop-shadow-[0_3px_14px_rgba(0,0,0,0.95)] xs:text-[22px]">
+              The Royal{' '}
+              <span className="gold-shimmer">Christmas Biryani</span>{' '}
+              Bucket
+            </h1>
+            <p className="mt-1.5 text-[11px] font-semibold text-amber-200/95 drop-shadow">
+              Serves 7–8 • Pickup Only
+            </p>
+          </div>
         </div>
 
         <div className="hidden md:block">
           <ChristmasBannerBackdrop />
         </div>
 
-        <div className="relative z-20 mx-auto max-w-7xl px-4 pb-8 pt-4 md:flex md:min-h-[580px] md:items-center md:px-6 md:py-14 lg:min-h-[640px] lg:px-8">
+        <div className="relative z-20 mx-auto max-w-7xl px-4 pb-7 pt-4 md:flex md:min-h-[580px] md:items-center md:px-6 md:py-14 lg:min-h-[640px] lg:px-8">
           <motion.div
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.65, ease: 'easeOut' }}
             className="max-w-xl"
           >
-            <h1 className="font-serif text-[26px] font-extrabold leading-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)] sm:text-5xl lg:text-6xl">
+            <h1 className="hidden font-serif text-3xl font-extrabold leading-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)] md:block sm:text-5xl lg:text-6xl">
               The Royal{' '}
               <span className="gold-shimmer">Christmas Biryani</span>{' '}
               Bucket
             </h1>
 
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-amber-50/90 drop-shadow sm:mt-4 sm:text-lg">
+            <p className="max-w-xl text-sm leading-relaxed text-amber-50/90 drop-shadow md:mt-4 sm:text-lg">
               Celebrate Christmas with{' '}
               <strong className="text-white">Jessy Caterers</strong>. Every
               signature bucket serves{' '}

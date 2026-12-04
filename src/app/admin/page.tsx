@@ -156,7 +156,7 @@ export default function AreaAdminDashboard() {
             <span className="rounded-full border border-amber-400/40 bg-[#C80815]/30 px-3 py-1 text-xs font-bold uppercase tracking-widest text-amber-300">
               {hubName} Hub Admin Dashboard
             </span>
-            <h1 className="mt-2 font-serif text-3xl font-bold text-white">
+            <h1 className="mt-2 font-serif text-2xl font-bold text-white sm:text-3xl">
               {hubName} Hub
             </h1>
           </div>
@@ -251,7 +251,7 @@ export default function AreaAdminDashboard() {
               <select
                 value={paymentFilter}
                 onChange={(e) => setPaymentFilter(e.target.value as 'ALL' | 'PAID' | 'PENDING')}
-                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-amber-100 outline-none focus:border-amber-400"
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-amber-100 outline-none focus:border-amber-400 sm:w-auto"
               >
                 <option value="ALL">All Payments</option>
                 <option value="PAID">Paid Only</option>
@@ -265,7 +265,7 @@ export default function AreaAdminDashboard() {
                     e.target.value as 'ALL' | 'CONFIRMED' | 'OUT_FOR_DELIVERY'
                   )
                 }
-                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-amber-100 outline-none focus:border-amber-400"
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-amber-100 outline-none focus:border-amber-400 sm:w-auto"
               >
                 <option value="ALL">All Fulfillment</option>
                 <option value="CONFIRMED">Confirmed</option>

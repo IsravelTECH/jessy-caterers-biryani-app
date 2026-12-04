@@ -163,7 +163,7 @@ export default function SuperAdminDashboard() {
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-xs font-bold uppercase tracking-widest text-amber-300">
               <Crown className="h-3.5 w-3.5" /> Super Admin Command Center
             </span>
-            <h1 className="mt-2 font-serif text-3xl font-bold text-white">
+            <h1 className="mt-2 font-serif text-2xl font-bold text-white sm:text-3xl">
               Jessy Caterers — Christmas Biryani Control
             </h1>
           </div>
@@ -185,7 +185,7 @@ export default function SuperAdminDashboard() {
         </div>
 
         {/* Global KPIs */}
-        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-4">
+        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="glass-card rounded-2xl p-5">
             <div className="flex items-center justify-between text-amber-300">
               <span className="text-xs font-bold uppercase">Buckets Sold / Cap</span>
@@ -301,7 +301,7 @@ export default function SuperAdminDashboard() {
                       className="mt-3 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-amber-100/40"
                     />
 
-                    <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
                       <span className="text-xs font-bold text-white">
                         ₹{reqOrder.totalAmount.toLocaleString('en-IN')} ({reqOrder.paymentMethod})
                       </span>
@@ -465,7 +465,7 @@ export default function SuperAdminDashboard() {
               <select
                 value={paymentFilter}
                 onChange={(e) => setPaymentFilter(e.target.value as 'ALL' | 'PAID' | 'PENDING')}
-                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-amber-100 outline-none focus:border-amber-400"
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-amber-100 outline-none focus:border-amber-400 sm:w-auto"
               >
                 <option value="ALL">All Payments</option>
                 <option value="PAID">Paid Only</option>
@@ -479,7 +479,7 @@ export default function SuperAdminDashboard() {
                     e.target.value as 'ALL' | 'CONFIRMED' | 'OUT_FOR_DELIVERY'
                   )
                 }
-                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-amber-100 outline-none focus:border-amber-400"
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-amber-100 outline-none focus:border-amber-400 sm:w-auto"
               >
                 <option value="ALL">All Fulfillment</option>
                 <option value="CONFIRMED">Confirmed</option>
