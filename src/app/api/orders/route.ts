@@ -69,9 +69,9 @@ export async function POST(req: NextRequest) {
       paymentMethod,
     } = body;
 
-    if (!customerName || !customerPhone || !customerEmail || !address || !pincode || !areaCode) {
+    if (!customerName || !customerPhone || !customerEmail || !areaCode) {
       return NextResponse.json(
-        { error: 'Please fill in Name, Phone, Email ID, Address, Pincode, and Location.' },
+        { error: 'Please fill in Name, Phone, Email ID, and Location.' },
         { status: 400 }
       );
     }
@@ -140,8 +140,8 @@ export async function POST(req: NextRequest) {
           customerName: String(customerName).trim(),
           customerPhone: cleanPhone,
           customerEmail: customerEmail ? String(customerEmail).trim() : null,
-          address: String(address).trim(),
-          pincode: String(pincode).trim(),
+          address: address ? String(address).trim() : 'Pickup Only',
+          pincode: pincode ? String(pincode).trim() : '',
           areaCode,
           biryaniType: validBiryaniType,
           quantity: qty,

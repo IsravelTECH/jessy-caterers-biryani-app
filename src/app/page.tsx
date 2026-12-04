@@ -53,8 +53,6 @@ export default function HomePage() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
-  const [address, setAddress] = useState('');
-  const [pincode, setPincode] = useState('');
   const [quantity, setQuantity] = useState<number>(1);
   const [formError, setFormError] = useState('');
 
@@ -84,14 +82,8 @@ export default function HomePage() {
   const handleOpenPayment = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
-    if (
-      !customerName.trim() ||
-      !customerPhone.trim() ||
-      !customerEmail.trim() ||
-      !address.trim() ||
-      !pincode.trim()
-    ) {
-      setFormError('Please complete your Name, Phone Number, Email ID, Address, and Pincode.');
+    if (!customerName.trim() || !customerPhone.trim() || !customerEmail.trim()) {
+      setFormError('Please complete your Name, Phone Number, and Email ID.');
       return;
     }
     if (!/^\d{10}$/.test(customerPhone.trim())) {
@@ -112,8 +104,6 @@ export default function HomePage() {
     setCustomerName('');
     setCustomerPhone('');
     setCustomerEmail('');
-    setAddress('');
-    setPincode('');
     setQuantity(1);
     setSelectedArea('A');
     setBiryaniType('CHICKEN');
@@ -129,8 +119,6 @@ export default function HomePage() {
         customerName,
         customerPhone,
         customerEmail,
-        address,
-        pincode,
         areaCode: selectedArea,
         biryaniType,
         quantity,
@@ -308,51 +296,22 @@ export default function HomePage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amber-200/80">
-                      Phone Number *
-                    </label>
-                    <input
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={10}
-                      pattern="\d{10}"
-                      title="Please enter a 10-digit mobile number"
-                      required
-                      value={customerPhone}
-                      onChange={(e) =>
-                        setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
-                      }
-                      placeholder="10-digit mobile"
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-amber-400"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amber-200/80">
-                      Pincode *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={pincode}
-                      onChange={(e) => setPincode(e.target.value)}
-                      placeholder="e.g. 600102"
-                      className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-amber-400"
-                    />
-                  </div>
-                </div>
-
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amber-200/80">
-                    Customer Address *
+                    Phone Number *
                   </label>
-                  <textarea
-                    rows={3}
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    pattern="\d{10}"
+                    title="Please enter a 10-digit mobile number"
                     required
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="Door No, Street, Landmark..."
+                    value={customerPhone}
+                    onChange={(e) =>
+                      setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                    }
+                    placeholder="10-digit mobile"
                     className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-amber-400"
                   />
                 </div>
@@ -520,8 +479,8 @@ export default function HomePage() {
           customerName,
           customerPhone,
           customerEmail,
-          address,
-          pincode,
+          address: '',
+          pincode: '',
           areaCode: selectedArea,
           biryaniType,
         }}
