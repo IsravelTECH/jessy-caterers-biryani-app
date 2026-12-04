@@ -4,14 +4,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Sparkles, Search, Flame } from 'lucide-react';
+import { Sparkles, Flame } from 'lucide-react';
 
 export function Navbar() {
   const pathname = usePathname();
 
   const navLinks = [
     { href: '/', label: 'Order Bucket', mobileLabel: 'Order', icon: Flame },
-    { href: '/track', label: 'Track Order', mobileLabel: 'Track', icon: Search },
   ];
 
   return (
