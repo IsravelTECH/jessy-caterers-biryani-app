@@ -122,10 +122,12 @@ export function BucketContentsShowcase() {
                   </p>
                 </div>
 
-                <div className="mt-5 flex items-center gap-2 border-t border-white/10 pt-3 text-xs font-medium text-amber-200/80">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  Included in every bucket
-                </div>
+                {item.title !== 'Signature Christmas Biryani' && (
+                  <div className="mt-5 flex items-center gap-2 border-t border-white/10 pt-3 text-xs font-medium text-amber-200/80">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                    Included in every bucket
+                  </div>
+                )}
               </div>
             </motion.div>
           );
