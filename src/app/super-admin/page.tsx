@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
@@ -15,10 +15,17 @@ import {
   RefreshCw,
   Save,
   MessageCircle,
+  Search,
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
 import { formatIndianPhone } from '@/lib/phone';
 import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
+
+const HUB_NAMES: Record<string, string> = {
+  A: 'Thirunindravur',
+  B: 'Avadi',
+  C: 'Padi',
+};
 
 export default function SuperAdminDashboard() {
   const router = useRouter();
@@ -26,10 +33,37 @@ export default function SuperAdminDashboard() {
   const [campaign, setCampaign] = useState<any>(null);
   const [areaAdmins, setAreaAdmins] = useState<any[]>([]);
   const [areaFilter, setAreaFilter] = useState<'ALL' | 'A' | 'B' | 'C' | 'OTHER'>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [paymentFilter, setPaymentFilter] = useState<'ALL' | 'PAID' | 'PENDING'>('ALL');
+  const [fulfillmentFilter, setFulfillmentFilter] = useState<
+    'ALL' | 'CONFIRMED' | 'OUT_FOR_DELIVERY'
+  >('ALL');
+  const [sentWhatsAppIds, setSentWhatsAppIds] = useState<Record<string, boolean>>({});
   const [editingAdmin, setEditingAdmin] = useState<any>(null);
   const [savingAdmin, setSavingAdmin] = useState(false);
   const [notesByOrder, setNotesByOrder] = useState<Record<string, string>>({});
   const [decisionBusyId, setDecisionBusyId] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('jc_whatsapp_sent_ids');
+      if (saved) setSentWhatsAppIds(JSON.parse(saved));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const markWhatsAppSent = (orderId: string) => {
+    setSentWhatsAppIds((prev) => {
+      const next = { ...prev, [orderId]: true };
+      try {
+        localStorage.setItem('jc_whatsapp_sent_ids', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const loadAll = useCallback(async () => {
     const meRes = await fetch('/api/auth/me');
@@ -102,10 +136,21 @@ export default function SuperAdminDashboard() {
   );
   const totalRevenue = approvedOrders.reduce((s, o) => s + o.totalAmount, 0);
 
-  const filteredOrders =
-    areaFilter === 'ALL'
-      ? orders
-      : orders.filter((o) => o.areaCode === areaFilter);
+  const filteredOrders = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (areaFilter !== 'ALL' && o.areaCode !== areaFilter) return false;
+      if (paymentFilter !== 'ALL' && o.paymentStatus !== paymentFilter) return false;
+      if (fulfillmentFilter !== 'ALL' && o.status !== fulfillmentFilter) return false;
+      if (!q) return true;
+      return (
+        String(o.orderCode || '').toLowerCase().includes(q) ||
+        String(o.customerName || '').toLowerCase().includes(q) ||
+        String(o.customerPhone || '').toLowerCase().includes(q) ||
+        String(o.customerEmail || '').toLowerCase().includes(q)
+      );
+    });
+  }, [orders, areaFilter, paymentFilter, fulfillmentFilter, searchQuery]);
 
   return (
     <div className="min-h-screen bg-[#110707]">
@@ -173,11 +218,11 @@ export default function SuperAdminDashboard() {
 
           <div className="glass-card rounded-2xl p-5">
             <div className="flex items-center justify-between text-emerald-300">
-              <span className="text-xs font-bold uppercase">Area Hubs</span>
+              <span className="text-xs font-bold uppercase">Active Hubs</span>
               <Users className="h-5 w-5" />
             </div>
-            <p className="mt-2 font-serif text-2xl font-extrabold text-white">
-              A • B • C Active
+            <p className="mt-2 font-serif text-lg font-extrabold text-white">
+              Thirunindravur • Avadi • Padi
             </p>
           </div>
         </div>
@@ -216,7 +261,7 @@ export default function SuperAdminDashboard() {
                       <div>
                         <span className="text-xs font-bold text-amber-300">
                           {reqOrder.orderCode} •{' '}
-                          {isOther ? 'Other Location' : `Area ${reqOrder.areaCode}`}
+                          {isOther ? 'Other Location' : `${HUB_NAMES[reqOrder.areaCode] || reqOrder.areaCode} Hub`}
                         </span>
                         <h3 className="font-serif text-lg font-bold text-white">
                           {reqOrder.customerName} ({reqOrder.quantity} Bucket
@@ -284,28 +329,29 @@ export default function SuperAdminDashboard() {
           )}
         </motion.section>
 
-        {/* AREA ADMINS A / B / C MANAGEMENT */}
+        {/* HUB MANAGEMENT */}
         <section className="mb-8">
           <h2 className="mb-4 font-serif text-xl font-bold text-white">
-            Area Admins (A, B, C) — Live Customer Details
+            Hubs (Thirunindravur, Avadi, Padi) — Live Contact Details
           </h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {areaAdmins.map((adm) => {
               const areaBuckets = approvedOrders
                 .filter((o) => o.areaCode === adm.areaCode)
                 .reduce((s, o) => s + o.quantity, 0);
+              const hubLabel = HUB_NAMES[adm.areaCode] || adm.zoneName;
               return (
                 <div key={adm.areaCode} className="glass-card rounded-2xl p-5">
                   <div className="flex items-center justify-between border-b border-white/10 pb-3">
                     <span className="font-serif text-lg font-bold text-amber-300">
-                      Area {adm.areaCode}
+                      {hubLabel}
                     </span>
                     <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold text-white">
                       {areaBuckets} Buckets
                     </span>
                   </div>
                   <div className="mt-3 space-y-1.5 text-xs text-amber-100/85">
-                    <p className="font-bold text-white">{adm.adminName}</p>
+                    <p className="font-bold text-white">{hubLabel} Hub</p>
                     <p>{formatIndianPhone(adm.phone)}</p>
                     <p className="text-amber-100/70">{adm.address}</p>
                   </div>
@@ -313,7 +359,7 @@ export default function SuperAdminDashboard() {
                     onClick={() => setEditingAdmin({ ...adm })}
                     className="mt-4 w-full rounded-xl border border-amber-400/30 bg-white/5 py-2 text-xs font-bold text-amber-200 hover:bg-white/15"
                   >
-                    Edit Area {adm.areaCode} Details
+                    Edit {hubLabel} Details
                   </button>
                 </div>
               );
@@ -321,7 +367,7 @@ export default function SuperAdminDashboard() {
           </div>
         </section>
 
-        {/* Edit Area Admin Modal */}
+        {/* Edit Hub Modal */}
         {editingAdmin && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
             <form
@@ -329,7 +375,7 @@ export default function SuperAdminDashboard() {
               className="glass-card w-full max-w-md space-y-3 rounded-3xl p-6"
             >
               <h3 className="font-serif text-xl font-bold text-white">
-                Edit Area {editingAdmin.areaCode} Admin
+                Edit {HUB_NAMES[editingAdmin.areaCode] || 'Hub'} Details
               </h3>
               <input
                 type="text"
@@ -380,33 +426,65 @@ export default function SuperAdminDashboard() {
 
         {/* Master Orders Table */}
         <div className="glass-card overflow-hidden rounded-2xl">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
-            <h2 className="font-serif text-xl font-bold text-white">
-              All Orders ({filteredOrders.length})
-            </h2>
-            <div className="flex flex-wrap gap-1.5">
-              {/* TODO: Uncomment 'OTHER' when Other location option is enabled */}
-              {(['ALL', 'A', 'B', 'C' /* , 'OTHER' */] as ('ALL' | 'A' | 'B' | 'C' | 'OTHER')[]).map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setAreaFilter(f)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
-                    areaFilter === f
-                      ? 'bg-[#C80815] text-white'
-                      : 'bg-white/5 text-amber-100 hover:bg-white/10'
-                  }`}
-                >
-                  {f === 'ALL'
-                    ? 'All Locations'
-                    : f === 'A'
-                      ? 'Thirunindravur'
-                      : f === 'B'
-                        ? 'Avadi'
-                        : f === 'C'
-                          ? 'Padi'
-                          : 'Other'}
-                </button>
-              ))}
+          <div className="flex flex-col gap-4 border-b border-white/10 px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-serif text-xl font-bold text-white">
+                All Orders ({filteredOrders.length})
+              </h2>
+              <div className="flex flex-wrap gap-1.5">
+                {/* TODO: Uncomment 'OTHER' when Other location option is enabled */}
+                {(['ALL', 'A', 'B', 'C' /* , 'OTHER' */] as ('ALL' | 'A' | 'B' | 'C' | 'OTHER')[]).map((f) => (
+                  <button
+                    key={f}
+                    onClick={() => setAreaFilter(f)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
+                      areaFilter === f
+                        ? 'bg-[#C80815] text-white'
+                        : 'bg-white/5 text-amber-100 hover:bg-white/10'
+                    }`}
+                  >
+                    {f === 'ALL' ? 'All Locations' : HUB_NAMES[f] || 'Other'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Search & Filters */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-amber-300/70" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search Order ID, Name, Phone..."
+                  className="w-full rounded-xl border border-white/15 bg-black/50 py-2 pl-8 pr-3 text-xs text-white placeholder-white/40 outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <select
+                value={paymentFilter}
+                onChange={(e) => setPaymentFilter(e.target.value as 'ALL' | 'PAID' | 'PENDING')}
+                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-amber-100 outline-none focus:border-amber-400"
+              >
+                <option value="ALL">All Payments</option>
+                <option value="PAID">Paid Only</option>
+                <option value="PENDING">Pending Only</option>
+              </select>
+
+              <select
+                value={fulfillmentFilter}
+                onChange={(e) =>
+                  setFulfillmentFilter(
+                    e.target.value as 'ALL' | 'CONFIRMED' | 'OUT_FOR_DELIVERY'
+                  )
+                }
+                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-amber-100 outline-none focus:border-amber-400"
+              >
+                <option value="ALL">All Fulfillment</option>
+                <option value="CONFIRMED">Confirmed</option>
+                <option value="OUT_FOR_DELIVERY">Ready to Pickup</option>
+              </select>
             </div>
           </div>
 
@@ -415,55 +493,64 @@ export default function SuperAdminDashboard() {
               <thead className="bg-black/40 uppercase tracking-wider text-amber-300/80">
                 <tr>
                   <th className="px-5 py-3">Order</th>
-                  <th className="px-5 py-3">Area</th>
+                  <th className="px-5 py-3">Hub</th>
                   <th className="px-5 py-3">Customer</th>
                   <th className="px-5 py-3">Buckets</th>
                   <th className="px-5 py-3">Amount</th>
-                  <th className="px-5 py-3">Status</th>
+                  <th className="px-5 py-3">Fulfillment</th>
                   <th className="px-5 py-3">WhatsApp</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10 text-amber-50">
-                {filteredOrders.map((o) => (
-                  <tr key={o.id} className="hover:bg-white/5">
-                    <td className="px-5 py-3.5 font-bold text-amber-300">{o.orderCode}</td>
-                    <td className="px-5 py-3.5 font-bold">
-                      {o.areaCode === 'A'
-                        ? 'Thirunindravur'
-                        : o.areaCode === 'B'
-                          ? 'Avadi'
-                          : o.areaCode === 'C'
-                            ? 'Padi'
-                            : 'Other'}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <div>{o.customerName} ({o.customerPhone})</div>
-                      {o.customerEmail && (
-                        <div className="text-[11px] text-amber-200/60">{o.customerEmail}</div>
-                      )}
-                    </td>
-                    <td className="px-5 py-3.5 font-extrabold">
-                      {o.quantity} ({o.biryaniType || 'CHICKEN'})
-                    </td>
-                    <td className="px-5 py-3.5">
-                      ₹{o.totalAmount.toLocaleString('en-IN')} ({o.paymentMethod})
-                    </td>
-                    <td className="px-5 py-3.5 font-semibold">
-                      {o.status.replaceAll('_', ' ')}
-                    </td>
-                    <td className="px-5 py-3.5">
-                      <a
-                        href={buildCustomerWhatsAppUrl(o)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-600/25 px-3 py-1.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-600/40"
-                      >
-                        <MessageCircle className="h-3.5 w-3.5" />
-                        Send
-                      </a>
-                    </td>
-                  </tr>
-                ))}
+                {filteredOrders.map((o) => {
+                  const isSent = !!sentWhatsAppIds[o.id];
+                  const hubObj = areaAdmins.find((a) => a.areaCode === o.areaCode);
+                  const fulfillmentLabel =
+                    o.status === 'OUT_FOR_DELIVERY'
+                      ? 'Ready to Pickup'
+                      : o.status === 'CONFIRMED'
+                        ? 'Confirmed'
+                        : o.status.replaceAll('_', ' ');
+                  return (
+                    <tr key={o.id} className="hover:bg-white/5">
+                      <td className="px-5 py-3.5 font-bold text-amber-300">{o.orderCode}</td>
+                      <td className="px-5 py-3.5 font-bold">
+                        {HUB_NAMES[o.areaCode] || 'Other'}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <div>
+                          {o.customerName} ({formatIndianPhone(o.customerPhone)})
+                        </div>
+                        {o.customerEmail && (
+                          <div className="text-[11px] text-amber-200/60">{o.customerEmail}</div>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 font-extrabold">
+                        {o.quantity} ({o.biryaniType || 'CHICKEN'})
+                      </td>
+                      <td className="px-5 py-3.5">
+                        ₹{o.totalAmount.toLocaleString('en-IN')} ({o.paymentMethod} • {o.paymentStatus})
+                      </td>
+                      <td className="px-5 py-3.5 font-semibold">{fulfillmentLabel}</td>
+                      <td className="px-5 py-3.5">
+                        <a
+                          href={buildCustomerWhatsAppUrl(o, hubObj)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => markWhatsAppSent(o.id)}
+                          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition ${
+                            isSent
+                              ? 'border-amber-400/40 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
+                              : 'border-emerald-400/40 bg-emerald-600/25 text-emerald-200 hover:bg-emerald-600/40'
+                          }`}
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          {isSent ? 'Resent' : 'Send'}
+                        </a>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import {
@@ -13,9 +13,17 @@ import {
   Phone,
   RefreshCw,
   MessageCircle,
+  Search,
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
 import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
+import { formatIndianPhone } from '@/lib/phone';
+
+const HUB_NAMES: Record<string, string> = {
+  A: 'Thirunindravur',
+  B: 'Avadi',
+  C: 'Padi',
+};
 
 export default function AreaAdminDashboard() {
   const router = useRouter();
@@ -23,6 +31,37 @@ export default function AreaAdminDashboard() {
   const [orders, setOrders] = useState<any[]>([]);
   const [areaProfile, setAreaProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+
+  // Search & Filters
+  const [searchQuery, setSearchQuery] = useState('');
+  const [paymentFilter, setPaymentFilter] = useState<'ALL' | 'PAID' | 'PENDING'>('ALL');
+  const [fulfillmentFilter, setFulfillmentFilter] = useState<
+    'ALL' | 'CONFIRMED' | 'OUT_FOR_DELIVERY'
+  >('ALL');
+
+  // Track WhatsApp clicks -> Send -> Resent
+  const [sentWhatsAppIds, setSentWhatsAppIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('jc_whatsapp_sent_ids');
+      if (saved) setSentWhatsAppIds(JSON.parse(saved));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const markWhatsAppSent = (orderId: string) => {
+    setSentWhatsAppIds((prev) => {
+      const next = { ...prev, [orderId]: true };
+      try {
+        localStorage.setItem('jc_whatsapp_sent_ids', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -83,12 +122,29 @@ export default function AreaAdminDashboard() {
     router.push('/login');
   };
 
+  const hubName = HUB_NAMES[user?.areaCode] || 'Hub';
+
   const activeOrders = orders.filter(
     (o) => o.status !== 'REJECTED' && o.status !== 'PENDING_SUPER_ADMIN_APPROVAL'
   );
   const totalBuckets = activeOrders.reduce((sum, o) => sum + o.quantity, 0);
   const totalRevenue = activeOrders.reduce((sum, o) => sum + o.totalAmount, 0);
-  const deliveredCount = activeOrders.filter((o) => o.status === 'DELIVERED').length;
+  const readyCount = activeOrders.filter((o) => o.status === 'OUT_FOR_DELIVERY').length;
+
+  const filteredOrders = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (paymentFilter !== 'ALL' && o.paymentStatus !== paymentFilter) return false;
+      if (fulfillmentFilter !== 'ALL' && o.status !== fulfillmentFilter) return false;
+      if (!q) return true;
+      return (
+        String(o.orderCode || '').toLowerCase().includes(q) ||
+        String(o.customerName || '').toLowerCase().includes(q) ||
+        String(o.customerPhone || '').toLowerCase().includes(q) ||
+        String(o.customerEmail || '').toLowerCase().includes(q)
+      );
+    });
+  }, [orders, searchQuery, paymentFilter, fulfillmentFilter]);
 
   return (
     <div className="min-h-screen bg-[#110707]">
@@ -98,10 +154,10 @@ export default function AreaAdminDashboard() {
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="rounded-full border border-amber-400/40 bg-[#C80815]/30 px-3 py-1 text-xs font-bold uppercase tracking-widest text-amber-300">
-              Area {user?.areaCode} Admin Dashboard
+              {hubName} Hub Admin Dashboard
             </span>
             <h1 className="mt-2 font-serif text-3xl font-bold text-white">
-              {user?.displayName || 'Area Hub'}
+              {hubName} Hub
             </h1>
           </div>
 
@@ -121,19 +177,19 @@ export default function AreaAdminDashboard() {
           </div>
         </div>
 
-        {/* Area Hub Details */}
+        {/* Hub Details */}
         {areaProfile && (
           <div className="glass-card mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl p-5 text-xs text-amber-100/90">
             <div className="flex items-center gap-2">
               <MapPin className="h-4 w-4 text-amber-400" />
               <span>
-                <strong>Hub:</strong> {areaProfile.address}
+                <strong>{hubName} Hub:</strong> {areaProfile.address}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <Phone className="h-4 w-4 text-amber-400" />
               <span>
-                <strong>Contact:</strong> {areaProfile.phone}
+                <strong>Contact:</strong> {formatIndianPhone(areaProfile.phone)}
               </span>
             </div>
           </div>
@@ -143,7 +199,7 @@ export default function AreaAdminDashboard() {
         <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <motion.div whileHover={{ y: -3 }} className="glass-card rounded-2xl p-5">
             <div className="flex items-center justify-between text-amber-300">
-              <span className="text-xs font-bold uppercase">Area {user?.areaCode} Buckets</span>
+              <span className="text-xs font-bold uppercase">{hubName} Buckets</span>
               <Package className="h-5 w-5" />
             </div>
             <p className="mt-2 font-serif text-3xl font-extrabold text-white">
@@ -153,7 +209,7 @@ export default function AreaAdminDashboard() {
 
           <motion.div whileHover={{ y: -3 }} className="glass-card rounded-2xl p-5">
             <div className="flex items-center justify-between text-amber-300">
-              <span className="text-xs font-bold uppercase">Area Revenue</span>
+              <span className="text-xs font-bold uppercase">{hubName} Revenue</span>
               <IndianRupee className="h-5 w-5" />
             </div>
             <p className="mt-2 font-serif text-3xl font-extrabold text-white">
@@ -163,21 +219,59 @@ export default function AreaAdminDashboard() {
 
           <motion.div whileHover={{ y: -3 }} className="glass-card rounded-2xl p-5">
             <div className="flex items-center justify-between text-emerald-300">
-              <span className="text-xs font-bold uppercase">Delivered Orders</span>
+              <span className="text-xs font-bold uppercase">Ready to Pickup</span>
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <p className="mt-2 font-serif text-3xl font-extrabold text-white">
-              {deliveredCount} / {activeOrders.length}
+              {readyCount} / {activeOrders.length}
             </p>
           </motion.div>
         </div>
 
         {/* Orders Table */}
         <div className="glass-card overflow-hidden rounded-2xl">
-          <div className="border-b border-white/10 px-6 py-4">
+          <div className="flex flex-col gap-4 border-b border-white/10 px-6 py-4 lg:flex-row lg:items-center lg:justify-between">
             <h2 className="font-serif text-xl font-bold text-white">
-              Area {user?.areaCode} Orders ({orders.length})
+              {hubName} Orders ({filteredOrders.length})
             </h2>
+
+            {/* Search & Filters */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <div className="relative min-w-[220px] flex-1 sm:flex-initial">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-amber-300/70" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search Order ID, Name, Phone..."
+                  className="w-full rounded-xl border border-white/15 bg-black/50 py-2 pl-8 pr-3 text-xs text-white placeholder-white/40 outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <select
+                value={paymentFilter}
+                onChange={(e) => setPaymentFilter(e.target.value as 'ALL' | 'PAID' | 'PENDING')}
+                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-amber-100 outline-none focus:border-amber-400"
+              >
+                <option value="ALL">All Payments</option>
+                <option value="PAID">Paid Only</option>
+                <option value="PENDING">Pending Only</option>
+              </select>
+
+              <select
+                value={fulfillmentFilter}
+                onChange={(e) =>
+                  setFulfillmentFilter(
+                    e.target.value as 'ALL' | 'CONFIRMED' | 'OUT_FOR_DELIVERY'
+                  )
+                }
+                className="rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-amber-100 outline-none focus:border-amber-400"
+              >
+                <option value="ALL">All Fulfillment</option>
+                <option value="CONFIRMED">Confirmed</option>
+                <option value="OUT_FOR_DELIVERY">Ready to Pickup</option>
+              </select>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -186,7 +280,6 @@ export default function AreaAdminDashboard() {
                 <tr>
                   <th className="px-5 py-3.5">Order</th>
                   <th className="px-5 py-3.5">Customer</th>
-                  <th className="px-5 py-3.5">Address</th>
                   <th className="px-5 py-3.5">Buckets</th>
                   <th className="px-5 py-3.5">Payment</th>
                   <th className="px-5 py-3.5">Fulfillment</th>
@@ -196,82 +289,93 @@ export default function AreaAdminDashboard() {
               <tbody className="divide-y divide-white/10 text-amber-50">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-8 text-center text-amber-200/60">
-                      Loading Area {user?.areaCode} orders...
+                    <td colSpan={6} className="px-5 py-8 text-center text-amber-200/60">
+                      Loading {hubName} orders...
                     </td>
                   </tr>
-                ) : orders.length === 0 ? (
+                ) : filteredOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-8 text-center text-amber-200/60">
-                      No orders in Area {user?.areaCode} yet.
+                    <td colSpan={6} className="px-5 py-8 text-center text-amber-200/60">
+                      No matching orders in {hubName}.
                     </td>
                   </tr>
                 ) : (
-                  orders.map((order) => (
-                    <tr key={order.id} className="hover:bg-white/5">
-                      <td className="px-5 py-4 font-bold text-amber-300">
-                        {order.orderCode}
-                      </td>
-                      <td className="px-5 py-4">
-                        <div className="font-semibold text-white">{order.customerName}</div>
-                        <div className="text-[11px] text-amber-200/70">{order.customerPhone}</div>
-                        {order.customerEmail && (
-                          <div className="text-[11px] text-amber-100/60">{order.customerEmail}</div>
-                        )}
-                      </td>
-                      <td className="max-w-xs px-5 py-4 text-amber-100/80">
-                        {order.address} ({order.pincode})
-                      </td>
-                      <td className="px-5 py-4 font-extrabold text-white">
-                        <div>{order.quantity}</div>
-                        <div className="text-[10px] font-semibold text-amber-300">
-                          {order.biryaniType || 'CHICKEN'}
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <button
-                          onClick={() => togglePayment(order.id, order.paymentStatus)}
-                          className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                            order.paymentStatus === 'PAID'
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
-                              : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
-                          }`}
-                        >
-                          {order.paymentMethod} • {order.paymentStatus}
-                        </button>
-                      </td>
-                      <td className="px-5 py-4">
-                        {order.status === 'PENDING_SUPER_ADMIN_APPROVAL' ||
-                        order.status === 'REJECTED' ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-1 text-[11px] font-bold text-amber-300">
-                            <Truck className="h-3 w-3" /> {order.status.replaceAll('_', ' ')}
-                          </span>
-                        ) : (
-                          <select
-                            value={order.status}
-                            onChange={(e) => updateOrderStatus(order.id, e.target.value)}
-                            className="rounded-xl border border-amber-400/30 bg-black/60 px-3 py-1.5 text-xs font-semibold text-white outline-none"
+                  filteredOrders.map((order) => {
+                    const isSent = !!sentWhatsAppIds[order.id];
+                    return (
+                      <tr key={order.id} className="hover:bg-white/5">
+                        <td className="px-5 py-4 font-bold text-amber-300">
+                          {order.orderCode}
+                        </td>
+                        <td className="px-5 py-4">
+                          <div className="font-semibold text-white">{order.customerName}</div>
+                          <div className="text-[11px] text-amber-200/70">
+                            {formatIndianPhone(order.customerPhone)}
+                          </div>
+                          {order.customerEmail && (
+                            <div className="text-[11px] text-amber-100/60">
+                              {order.customerEmail}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-5 py-4 font-extrabold text-white">
+                          <div>{order.quantity}</div>
+                          <div className="text-[10px] font-semibold text-amber-300">
+                            {order.biryaniType || 'CHICKEN'}
+                          </div>
+                        </td>
+                        <td className="px-5 py-4">
+                          <button
+                            onClick={() => togglePayment(order.id, order.paymentStatus)}
+                            className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                              order.paymentStatus === 'PAID'
+                                ? 'border border-emerald-400/30 bg-emerald-500/20 text-emerald-300'
+                                : 'border border-amber-400/30 bg-amber-500/20 text-amber-300'
+                            }`}
                           >
-                            <option value="CONFIRMED">CONFIRMED</option>
-                            <option value="PREPARING">PREPARING</option>
-                            <option value="OUT_FOR_DELIVERY">READY FOR PICKUP</option>
-                            <option value="DELIVERED">PICKED UP</option>
-                          </select>
-                        )}
-                      </td>
-                      <td className="px-5 py-4">
-                        <a
-                          href={buildCustomerWhatsAppUrl(order)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/40 bg-emerald-600/25 px-3 py-1.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-600/40"
-                        >
-                          <MessageCircle className="h-3.5 w-3.5" />
-                          Send
-                        </a>
-                      </td>
-                    </tr>
-                  ))
+                            {order.paymentMethod} • {order.paymentStatus}
+                          </button>
+                        </td>
+                        <td className="px-5 py-4">
+                          {order.status === 'PENDING_SUPER_ADMIN_APPROVAL' ||
+                          order.status === 'REJECTED' ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-1 text-[11px] font-bold text-amber-300">
+                              <Truck className="h-3 w-3" /> {order.status.replaceAll('_', ' ')}
+                            </span>
+                          ) : (
+                            <select
+                              value={
+                                order.status === 'OUT_FOR_DELIVERY'
+                                  ? 'OUT_FOR_DELIVERY'
+                                  : 'CONFIRMED'
+                              }
+                              onChange={(e) => updateOrderStatus(order.id, e.target.value)}
+                              className="rounded-xl border border-amber-400/30 bg-black/60 px-3 py-1.5 text-xs font-semibold text-white outline-none"
+                            >
+                              <option value="CONFIRMED">Confirmed</option>
+                              <option value="OUT_FOR_DELIVERY">Ready to Pickup</option>
+                            </select>
+                          )}
+                        </td>
+                        <td className="px-5 py-4">
+                          <a
+                            href={buildCustomerWhatsAppUrl(order, areaProfile)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => markWhatsAppSent(order.id)}
+                            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition ${
+                              isSent
+                                ? 'border-amber-400/40 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
+                                : 'border-emerald-400/40 bg-emerald-600/25 text-emerald-200 hover:bg-emerald-600/40'
+                            }`}
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                            {isSent ? 'Resent' : 'Send'}
+                          </a>
+                        </td>
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>

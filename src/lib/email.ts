@@ -87,7 +87,7 @@ function formatStatusLabel(status: string): string {
     case 'PREPARING':
       return 'Preparing';
     case 'OUT_FOR_DELIVERY':
-      return 'Ready for Pickup';
+      return 'Ready to Pickup';
     case 'DELIVERED':
       return 'Picked Up / Completed';
     case 'REJECTED':
@@ -227,7 +227,7 @@ export async function sendOrderConfirmationEmail(
     '',
     `PICKUP DETAILS (PICKUP ONLY):`,
     `- Pickup Starts: ${collectionWindow}`,
-    `- Assigned Hub (${rawHub.areaCode}): ${rawHub.zoneName}`,
+    `- Assigned Hub: ${HUB_FALLBACK[order.areaCode]?.zoneName || rawHub.zoneName}`,
     ...(order.areaCode !== 'OTHER'
       ? [`- Hub Address: ${rawHub.address} (${rawHub.pincodeRange})`]
       : []),
@@ -268,7 +268,7 @@ export async function sendOrderConfirmationEmail(
         <td style="padding:16px 18px;">
           <p style="margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#facc15;font-weight:bold;">Pickup Details (Pickup Only)</p>
           <p style="margin:0 0 8px;font-size:16px;font-weight:bold;color:#ffffff;">${escapeHtml(collectionWindow)}</p>
-          <p style="margin:0 0 4px;font-size:13px;color:#e7d7c1;"><strong>Assigned Hub (${escapeHtml(rawHub.areaCode)}):</strong> ${escapeHtml(rawHub.zoneName)}</p>
+          <p style="margin:0 0 4px;font-size:13px;color:#e7d7c1;"><strong>Assigned Hub:</strong> ${escapeHtml(HUB_FALLBACK[order.areaCode]?.zoneName || rawHub.zoneName)}</p>
           ${
             order.areaCode !== 'OTHER'
               ? `<p style="margin:0 0 4px;font-size:13px;color:#e7d7c1;"><strong>Hub Address:</strong> ${escapeHtml(rawHub.address)} (${escapeHtml(rawHub.pincodeRange)})</p>`

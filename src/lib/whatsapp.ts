@@ -38,6 +38,25 @@ const HUB_INFO: Record<string, { name: string; phone: string; address: string }>
   },
 };
 
+function formatFulfillmentLabel(status: string): string {
+  switch (status) {
+    case 'CONFIRMED':
+      return 'Confirmed';
+    case 'OUT_FOR_DELIVERY':
+      return 'Ready to Pickup';
+    case 'PREPARING':
+      return 'Preparing';
+    case 'DELIVERED':
+      return 'Picked Up';
+    case 'PENDING_SUPER_ADMIN_APPROVAL':
+      return 'Pending Super Admin Approval';
+    case 'REJECTED':
+      return 'Rejected';
+    default:
+      return status.replaceAll('_', ' ');
+  }
+}
+
 export function buildOrderWhatsAppMessage(
   order: WhatsAppOrderInput,
   hub?: WhatsAppHubInput | null
@@ -45,10 +64,11 @@ export function buildOrderWhatsAppMessage(
   const isMutton = String(order.biryaniType || 'CHICKEN').toUpperCase() === 'MUTTON';
   const biryaniLabel = isMutton ? 'Mutton Biryani' : 'Chicken Biryani';
   const fallback = HUB_INFO[order.areaCode];
-  const hubName = hub?.zoneName || fallback?.name || `Hub ${order.areaCode}`;
+  const hubName = fallback?.name || hub?.zoneName || 'Jessy Caterers Hub';
   const hubPhone = formatIndianPhone(hub?.phone || fallback?.phone || '+91 9629231504');
   const hubAddress = hub?.address || fallback?.address || 'Jessy Caterers, Chennai';
   const serves = `${order.quantity * 7}–${order.quantity * 8} members`;
+  const fulfillmentLabel = formatFulfillmentLabel(order.status);
 
   return [
     `*Jessy Caterers — Christmas Biryani Bucket 2026*`,
@@ -57,7 +77,7 @@ export function buildOrderWhatsAppMessage(
     `Thank you for your order! Here are your complete order & pickup details:`,
     ``,
     `*Order ID:* ${order.orderCode}`,
-    `*Status:* ${order.status.replaceAll('_', ' ')}`,
+    `*Fulfillment:* ${fulfillmentLabel}`,
     `*Biryani:* ${order.quantity} × ${biryaniLabel} Bucket (Serves ${serves})`,
     `*Includes:* Signature Biryani, Onion Raita, Brinjal Pachadi, Chicken 65 (16 Pcs), Bread Halwa`,
     `*Total Amount:* ₹${order.totalAmount.toLocaleString('en-IN')} (${order.paymentMethod} • ${order.paymentStatus})`,

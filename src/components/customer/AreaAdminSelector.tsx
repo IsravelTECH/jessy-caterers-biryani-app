@@ -217,7 +217,7 @@ export function AreaAdminSelector({
                     Hub Coordinator
                   </span>
                   <span className="font-semibold">
-                    {AREA_LABELS[activeAdmin.areaCode]} Hub ({activeAdmin.adminName.split('—')[0].trim()})
+                    {AREA_LABELS[activeAdmin.areaCode]} Hub
                   </span>
                 </div>
               </div>
