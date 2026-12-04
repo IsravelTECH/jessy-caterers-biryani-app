@@ -15,7 +15,8 @@ import {
   ShieldCheck,
   AlertCircle,
 } from 'lucide-react';
-import { AREA_LABELS, type AreaAdminInfo } from './AreaAdminSelector';
+import { AREA_LABELS, type AreaAdminInfo, type LocationCode } from './AreaAdminSelector';
+import { formatIndianPhone } from '@/lib/phone';
 
 declare global {
   interface Window {
@@ -53,7 +54,7 @@ interface CustomerDetails {
   customerEmail: string;
   address: string;
   pincode: string;
-  areaCode: 'A' | 'B' | 'C';
+  areaCode: LocationCode;
   biryaniType: 'CHICKEN' | 'MUTTON';
 }
 
@@ -64,6 +65,7 @@ interface PaymentModalProps {
   quantity: number;
   unitPrice: number;
   isOverflow: boolean;
+  isOtherLocation?: boolean;
   customer: CustomerDetails;
   onConfirmPayment: (method: 'UPI' | 'CARD' | 'COD') => Promise<OrderResult | null>;
   onRazorpaySuccess: (result: OrderResult) => void;
@@ -91,6 +93,7 @@ export function PaymentModal({
   quantity,
   unitPrice,
   isOverflow,
+  isOtherLocation = false,
   customer,
   onConfirmPayment,
   onRazorpaySuccess,
@@ -100,13 +103,14 @@ export function PaymentModal({
   const [submitting, setSubmitting] = useState(false);
   const [payError, setPayError] = useState('');
   const totalAmount = quantity * unitPrice;
+  const requiresApproval = isOverflow || isOtherLocation;
 
   const handlePay = async () => {
     setPayError('');
     setSubmitting(true);
     try {
-      // Overflow (>1,000) or Cash on Delivery goes directly to order/approval flow
-      if (isOverflow || method === 'COD') {
+      // Overflow (>1,000), Other location, or Cash on Delivery goes directly to order/approval flow
+      if (requiresApproval || method === 'COD') {
         await onConfirmPayment('COD');
         return;
       }
@@ -122,7 +126,7 @@ export function PaymentModal({
       const createRes = await fetch('/api/razorpay/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ quantity }),
+        body: JSON.stringify({ quantity, biryaniType: customer.biryaniType }),
       });
       const createData = await createRes.json();
       if (!createRes.ok) {
@@ -237,7 +241,11 @@ export function PaymentModal({
                   </div>
                 )}
 
-                {isOverflow ? (
+                {isOtherLocation ? (
+                  <div className="mt-4 rounded-xl border border-amber-400/40 bg-amber-500/15 p-3.5 text-xs leading-relaxed text-amber-100">
+                    <strong>Other Location Request (Pickup Only):</strong> No payment is charged now. Your order will be sent to the <strong>Super Admin</strong> to review your request for <strong>{customer.address} ({customer.pincode})</strong>, and we will email you once accepted or declined.
+                  </div>
+                ) : isOverflow ? (
                   <div className="mt-4 rounded-xl border border-amber-400/40 bg-amber-500/15 p-3.5 text-xs text-amber-100">
                     This order crosses the <strong>1,000-bucket</strong> limit. Submit it to the <strong>Super Admin</strong> for Accept / Reject approval before payment.
                   </div>
@@ -271,13 +279,13 @@ export function PaymentModal({
                       <Banknote className="h-5 w-5 text-amber-300" />
                       <span>Cash / Pay at Hub</span>
                       <span className="text-[10px] font-normal text-amber-200/70">
-                        Pay on Pickup / Delivery
+                        Pay on Pickup (Pickup Only)
                       </span>
                     </button>
                   </div>
                 )}
 
-                {!isOverflow && method === 'RAZORPAY' && (
+                {!requiresApproval && method === 'RAZORPAY' && (
                   <div className="mt-4 flex items-center gap-2.5 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-3.5 text-xs text-emerald-100">
                     <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-300" />
                     <span>
@@ -286,10 +294,10 @@ export function PaymentModal({
                   </div>
                 )}
 
-                {!isOverflow && method === 'COD' && (
+                {!requiresApproval && method === 'COD' && (
                   <div className="mt-4 rounded-2xl border border-white/10 bg-black/40 p-4 text-xs text-amber-100/80">
                     Pay <strong>₹{totalAmount.toLocaleString('en-IN')}</strong> directly at your{' '}
-                    <strong>{AREA_LABELS[customer.areaCode]}</strong> hub or upon delivery.
+                    <strong>{AREA_LABELS[customer.areaCode]}</strong> hub upon pickup (Pickup Only).
                   </div>
                 )}
 
@@ -304,6 +312,8 @@ export function PaymentModal({
                       <Loader2 className="h-4 w-4 animate-spin" />
                       Processing...
                     </>
+                  ) : isOtherLocation ? (
+                    `Send Order Request to Super Admin`
                   ) : isOverflow ? (
                     `Send ${quantity} Bucket Request to Super Admin`
                   ) : method === 'RAZORPAY' ? (
@@ -399,9 +409,9 @@ export function PaymentModal({
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-amber-200/60">Pickup / Delivery</span>
+                    <span className="text-amber-200/60">Pickup Window</span>
                     <span className="font-semibold text-emerald-300">
-                      After 25.12.2026 (11:30 AM)
+                      After 25.12.2026 (11:30 AM) • Pickup Only
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -414,15 +424,20 @@ export function PaymentModal({
                   <div className="border-t border-dashed border-amber-400/25 pt-2 flex justify-between">
                     <span className="text-amber-200/60">Assigned Hub</span>
                     <span className="font-semibold text-white">
-                      {AREA_LABELS[orderResult.order.areaCode as 'A' | 'B' | 'C'] ||
-                        orderResult.order.areaCode}{' '}
-                      — {orderResult.areaAdmin?.phone}
+                      {orderResult.order.areaCode === 'OTHER'
+                        ? 'Other Location (Super Admin Review)'
+                        : `${
+                            AREA_LABELS[orderResult.order.areaCode as LocationCode] ||
+                            orderResult.order.areaCode
+                          } — ${formatIndianPhone(orderResult.areaAdmin?.phone)}`}
                     </span>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-amber-200/60">Admin Contact</span>
-                    <span className="font-semibold">{orderResult.areaAdmin?.phone}</span>
-                  </div>
+                  {orderResult.areaAdmin?.phone && (
+                    <div className="flex justify-between">
+                      <span className="text-amber-200/60">Admin Contact</span>
+                      <span className="font-semibold">{formatIndianPhone(orderResult.areaAdmin.phone)}</span>
+                    </div>
+                  )}
                 </motion.div>
 
                 <motion.button

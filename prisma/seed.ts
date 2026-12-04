@@ -4,18 +4,18 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  // 1. Campaign Config (1000 Buckets Cap, ₹2,999/bucket)
+  // 1. Campaign Config (1000 Buckets Cap, ₹2,200 Chicken / ₹3,400 Mutton)
   await prisma.campaignConfig.upsert({
     where: { id: 'christmas-2026' },
     update: {
       maxBuckets: 1000,
-      bucketPrice: 2999,
+      bucketPrice: 2200,
     },
     create: {
       id: 'christmas-2026',
       title: 'Jessy Caterers Christmas Biryani Bucket',
       maxBuckets: 1000,
-      bucketPrice: 2999,
+      bucketPrice: 2200,
     },
   });
 
@@ -25,7 +25,7 @@ async function main() {
       areaCode: 'A',
       zoneName: 'Zone A — Thirunindravur',
       adminName: 'Admin A — Thirunindravur Hub',
-      phone: '9629231504',
+      phone: '+91 9629231504',
       address:
         'Jessy Caterers, 528, Ponnamal Nagar, Nadukuthagai, Thirunindravur, Tamil Nadu 602024',
       pincodeRange: '602024',
@@ -34,7 +34,7 @@ async function main() {
       areaCode: 'B',
       zoneName: 'Zone B — Avadi',
       adminName: 'Admin B — Avadi Hub',
-      phone: '8148272300',
+      phone: '+91 8148272300',
       address:
         'APR Party Hall, 3, Jothi Ramalingam St, near Avadi Bus Depot, Bhaktavatsala Puram, Vasantham Nagar, Bakthavachalapuram, Avadi, Tamil Nadu 600054',
       pincodeRange: '600054',
@@ -43,7 +43,7 @@ async function main() {
       areaCode: 'C',
       zoneName: 'Zone C — Padi (TVS Lucas)',
       adminName: 'Admin C — Padi Pickup Hub',
-      phone: '9962970100',
+      phone: '+91 9962970100',
       address:
         'Padi — TVS Lucas (Under the Bridge), Padi, Chennai',
       pincodeRange: '600050',
@@ -116,64 +116,7 @@ async function main() {
     });
   }
 
-  // 4. Sample Initial Orders (so dashboard looks alive immediately)
-  const existingOrders = await prisma.order.count();
-  if (existingOrders === 0) {
-    await prisma.order.createMany({
-      data: [
-        {
-          orderCode: 'JC-XMAS-1001',
-          customerName: 'Michael Fernandes',
-          customerPhone: '9876543210',
-          address: '14, Rosary Church Lane, Mylapore',
-          pincode: '600004',
-          areaCode: 'A',
-          quantity: 12,
-          unitPrice: 2999,
-          totalAmount: 12 * 2999,
-          paymentMethod: 'UPI',
-          paymentStatus: 'PAID',
-          status: 'CONFIRMED',
-          isOverflowRequest: false,
-          overflowBuckets: 0,
-        },
-        {
-          orderCode: 'JC-XMAS-1002',
-          customerName: 'Priya Sundaram',
-          customerPhone: '9876501234',
-          address: '88, Phoenix Enclave, Velachery',
-          pincode: '600042',
-          areaCode: 'B',
-          quantity: 25,
-          unitPrice: 2999,
-          totalAmount: 25 * 2999,
-          paymentMethod: 'CARD',
-          paymentStatus: 'PAID',
-          status: 'PREPARING',
-          isOverflowRequest: false,
-          overflowBuckets: 0,
-        },
-        {
-          orderCode: 'JC-XMAS-1003',
-          customerName: 'David Rajkumar',
-          customerPhone: '9841098410',
-          address: '22, Mount Poonamallee Rd, Porur',
-          pincode: '600116',
-          areaCode: 'C',
-          quantity: 8,
-          unitPrice: 2999,
-          totalAmount: 8 * 2999,
-          paymentMethod: 'COD',
-          paymentStatus: 'PENDING',
-          status: 'CONFIRMED',
-          isOverflowRequest: false,
-          overflowBuckets: 0,
-        },
-      ],
-    });
-  }
-
-  console.log('Seeded Jessy Caterers Christmas Biryani DB successfully!');
+  console.log('Seeded Jessy Caterers Christmas Biryani DB (fresh, 0 orders) successfully!');
 }
 
 main()

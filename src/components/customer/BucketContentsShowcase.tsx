@@ -36,11 +36,11 @@ const BUCKET_ITEMS = [
     accent: 'text-purple-200 border-purple-400/40 bg-purple-500/15',
   },
   {
-    title: 'Chicken 65',
-    subtitle: 'Crispy Festive Starter',
+    title: 'Chicken 65 (16 Pieces)',
+    subtitle: '16 Pieces per Bucket (Chicken & Mutton)',
     description:
-      'Juicy boneless chicken bites tossed in curry leaves, garlic & fiery crimson Christmas spices.',
-    badge: 'Crispy Special',
+      '16 juicy boneless Chicken 65 pieces tossed in curry leaves, garlic & fiery crimson Christmas spices — included with both Chicken & Mutton buckets.',
+    badge: '16 Pieces',
     icon: UtensilsCrossed,
     gradient: 'from-red-600/30 via-orange-600/20 to-transparent',
     accent: 'text-red-200 border-red-400/40 bg-red-500/20',

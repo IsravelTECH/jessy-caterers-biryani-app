@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
+import { sendOrderConfirmationEmail } from '@/lib/email';
+import { getBucketPrice } from '@/lib/pricing';
 
 export async function POST(req: NextRequest) {
   try {
@@ -56,7 +58,7 @@ export async function POST(req: NextRequest) {
         where: { id: 'christmas-2026' },
       });
       const maxBuckets = config?.maxBuckets ?? 1000;
-      const unitPrice = config?.bucketPrice ?? 2999;
+      const unitPrice = getBucketPrice(validBiryaniType);
 
       const activeAgg = await tx.order.aggregate({
         where: {
@@ -81,7 +83,7 @@ export async function POST(req: NextRequest) {
         data: {
           orderCode,
           customerName: String(customerName).trim(),
-          customerPhone: String(customerPhone).trim(),
+          customerPhone: String(customerPhone || '').replace(/\D/g, '').slice(-10),
           customerEmail: customerEmail ? String(customerEmail).trim() : null,
           address: String(address).trim(),
           pincode: String(pincode).trim(),
@@ -113,7 +115,9 @@ export async function POST(req: NextRequest) {
       };
     });
 
-    return NextResponse.json(result, { status: 201 });
+    const emailResult = await sendOrderConfirmationEmail(result.order, result.areaAdmin);
+
+    return NextResponse.json({ ...result, emailSent: emailResult.sent }, { status: 201 });
   } catch (err) {
     console.error('Razorpay verify error:', err);
     return NextResponse.json(

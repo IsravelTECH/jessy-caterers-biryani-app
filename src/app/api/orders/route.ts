@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
+import { sendOrderConfirmationEmail } from '@/lib/email';
+import { getBucketPrice } from '@/lib/pricing';
 
 export async function GET(req: NextRequest) {
   try {
@@ -69,13 +71,21 @@ export async function POST(req: NextRequest) {
 
     if (!customerName || !customerPhone || !customerEmail || !address || !pincode || !areaCode) {
       return NextResponse.json(
-        { error: 'Please fill in Name, Phone, Email ID, Address, Pincode, and Area (A/B/C).' },
+        { error: 'Please fill in Name, Phone, Email ID, Address, Pincode, and Location.' },
         { status: 400 }
       );
     }
 
-    if (!['A', 'B', 'C'].includes(areaCode)) {
-      return NextResponse.json({ error: 'Invalid area selection.' }, { status: 400 });
+    if (!['A', 'B', 'C', 'OTHER'].includes(areaCode)) {
+      return NextResponse.json({ error: 'Invalid location selection.' }, { status: 400 });
+    }
+
+    const cleanPhone = String(customerPhone).replace(/\D/g, '');
+    if (!/^\d{10}$/.test(cleanPhone)) {
+      return NextResponse.json(
+        { error: 'Phone number must be exactly 10 digits.' },
+        { status: 400 }
+      );
     }
 
     const qty = Number(quantity);
@@ -101,7 +111,7 @@ export async function POST(req: NextRequest) {
         where: { id: 'christmas-2026' },
       });
       const maxBuckets = config?.maxBuckets ?? 1000;
-      const unitPrice = config?.bucketPrice ?? 2999;
+      const unitPrice = getBucketPrice(validBiryaniType);
 
       const activeAgg = await tx.order.aggregate({
         where: {
@@ -115,6 +125,8 @@ export async function POST(req: NextRequest) {
       const currentSold = activeAgg._sum.quantity ?? 0;
       const projectedTotal = currentSold + qty;
       const crossesCap = projectedTotal > maxBuckets;
+      const isOtherLocation = areaCode === 'OTHER';
+      const requiresApproval = crossesCap || isOtherLocation;
       const overflowBuckets = crossesCap
         ? Math.min(qty, projectedTotal - maxBuckets)
         : 0;
@@ -126,7 +138,7 @@ export async function POST(req: NextRequest) {
         data: {
           orderCode,
           customerName: String(customerName).trim(),
-          customerPhone: String(customerPhone).trim(),
+          customerPhone: cleanPhone,
           customerEmail: customerEmail ? String(customerEmail).trim() : null,
           address: String(address).trim(),
           pincode: String(pincode).trim(),
@@ -136,31 +148,40 @@ export async function POST(req: NextRequest) {
           unitPrice,
           totalAmount: qty * unitPrice,
           paymentMethod: validPayment,
-          paymentStatus: crossesCap
+          paymentStatus: requiresApproval
             ? 'PENDING'
             : validPayment === 'COD'
               ? 'PENDING'
               : 'PAID',
-          status: crossesCap ? 'PENDING_SUPER_ADMIN_APPROVAL' : 'CONFIRMED',
+          status: requiresApproval ? 'PENDING_SUPER_ADMIN_APPROVAL' : 'CONFIRMED',
           isOverflowRequest: crossesCap,
           overflowBuckets,
+          superAdminNote: isOtherLocation
+            ? 'Other location order request (Pickup Only)'
+            : null,
         },
       });
 
-      const areaAdmin = await tx.areaAdmin.findUnique({
-        where: { areaCode },
-      });
+      const areaAdmin =
+        areaCode === 'OTHER'
+          ? null
+          : await tx.areaAdmin.findUnique({
+              where: { areaCode },
+            });
 
       return {
         order,
         areaAdmin,
-        requiresSuperAdminApproval: crossesCap,
-        currentSold: crossesCap ? currentSold : projectedTotal,
+        requiresSuperAdminApproval: requiresApproval,
+        isOtherLocation,
+        currentSold: requiresApproval ? currentSold : projectedTotal,
         maxBuckets,
       };
     });
 
-    return NextResponse.json(result, { status: 201 });
+    const emailResult = await sendOrderConfirmationEmail(result.order, result.areaAdmin);
+
+    return NextResponse.json({ ...result, emailSent: emailResult.sent }, { status: 201 });
   } catch (err) {
     console.error('POST /api/orders error:', err);
     return NextResponse.json({ error: 'Failed to place order' }, { status: 500 });

@@ -23,6 +23,7 @@ import {
   type AreaAdminInfo,
 } from '@/components/customer/AreaAdminSelector';
 import { PaymentModal } from '@/components/customer/PaymentModal';
+import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
 
 import { BiryaniBucket3D } from '@/components/three/BiryaniBucket3D';
 
@@ -45,7 +46,7 @@ export default function HomePage() {
     isCapReached: false,
   });
   const [areaAdmins, setAreaAdmins] = useState<AreaAdminInfo[]>([]);
-  const [selectedArea, setSelectedArea] = useState<'A' | 'B' | 'C'>('A');
+  const [selectedArea, setSelectedArea] = useState<'A' | 'B' | 'C' | 'OTHER'>('A');
   const [biryaniType, setBiryaniType] = useState<'CHICKEN' | 'MUTTON'>('CHICKEN');
 
   // Form fields
@@ -91,6 +92,10 @@ export default function HomePage() {
       !pincode.trim()
     ) {
       setFormError('Please complete your Name, Phone Number, Email ID, Address, and Pincode.');
+      return;
+    }
+    if (!/^\d{10}$/.test(customerPhone.trim())) {
+      setFormError('Phone number must be exactly 10 digits.');
       return;
     }
     if (quantity < 1) {
@@ -200,7 +205,7 @@ export default function HomePage() {
               signature bucket serves{' '}
               <strong className="text-emerald-300">7 to 8 members</strong> and is packed hot with{' '}
               <span className="text-amber-300 font-semibold">
-                Biryani, Onion Raita, Brinjal Pachadi, Chicken 65 &amp; Bread Halwa
+                Biryani, Onion Raita, Brinjal Pachadi, Chicken 65 (16 Pcs) &amp; Bread Halwa
               </span>
               . Order as many buckets as you wish!
             </p>
@@ -211,7 +216,7 @@ export default function HomePage() {
                 className="group inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#C80815] via-[#E11D48] to-amber-600 px-7 py-4 text-sm font-extrabold text-white shadow-2xl shadow-red-950/70 transition-all hover:scale-[1.03] hover:brightness-110"
               >
                 <ShoppingBag className="h-4 w-4" />
-                Order Now • ₹{campaign.bucketPrice}/Bucket
+                Order Now • Chicken ₹{BIRYANI_PRICES.CHICKEN.toLocaleString('en-IN')} | Mutton ₹{BIRYANI_PRICES.MUTTON.toLocaleString('en-IN')}
                 <ArrowDown className="h-4 w-4 transition-transform group-hover:translate-y-1" />
               </a>
 
@@ -310,9 +315,15 @@ export default function HomePage() {
                     </label>
                     <input
                       type="tel"
+                      inputMode="numeric"
+                      maxLength={10}
+                      pattern="\d{10}"
+                      title="Please enter a 10-digit mobile number"
                       required
                       value={customerPhone}
-                      onChange={(e) => setCustomerPhone(e.target.value)}
+                      onChange={(e) =>
+                        setCustomerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                      }
                       placeholder="10-digit mobile"
                       className="w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-amber-400"
                     />
@@ -334,7 +345,7 @@ export default function HomePage() {
 
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amber-200/80">
-                    Delivery Address *
+                    Customer Address *
                   </label>
                   <textarea
                     rows={3}
@@ -354,8 +365,18 @@ export default function HomePage() {
                   <div className="grid grid-cols-2 gap-3">
                     {(
                       [
-                        { id: 'CHICKEN', label: 'Chicken Biryani', tag: 'Classic Festive' },
-                        { id: 'MUTTON', label: 'Mutton Biryani', tag: 'Royal Feast' },
+                        {
+                          id: 'CHICKEN',
+                          label: 'Chicken Biryani',
+                          tag: 'Classic Festive',
+                          price: BIRYANI_PRICES.CHICKEN,
+                        },
+                        {
+                          id: 'MUTTON',
+                          label: 'Mutton Biryani',
+                          tag: 'Royal Feast',
+                          price: BIRYANI_PRICES.MUTTON,
+                        },
                       ] as const
                     ).map((opt) => {
                       const active = biryaniType === opt.id;
@@ -372,7 +393,12 @@ export default function HomePage() {
                               : 'border-white/15 bg-black/40 text-amber-100/75 hover:border-amber-400/40'
                           }`}
                         >
-                          <span className="block text-xs font-extrabold">{opt.label}</span>
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="block text-xs font-extrabold">{opt.label}</span>
+                            <span className="text-xs font-extrabold text-amber-300">
+                              ₹{opt.price.toLocaleString('en-IN')}
+                            </span>
+                          </div>
                           <span className="block text-[10px] text-amber-300/80">{opt.tag}</span>
                         </motion.button>
                       );
@@ -457,10 +483,10 @@ export default function HomePage() {
                 <div className="rounded-2xl border border-amber-400/35 bg-gradient-to-r from-[#2b0b0e] to-[#1a0809] p-5">
                   <div className="flex items-center justify-between text-sm">
                     <span className="text-amber-100/75">
-                      {quantity} × ₹{campaign.bucketPrice}
+                      {quantity} × ₹{getBucketPrice(biryaniType).toLocaleString('en-IN')} ({biryaniType === 'MUTTON' ? 'Mutton' : 'Chicken'})
                     </span>
                     <span className="font-serif text-2xl font-extrabold text-amber-300">
-                      ₹{(quantity * campaign.bucketPrice).toLocaleString('en-IN')}
+                      ₹{(quantity * getBucketPrice(biryaniType)).toLocaleString('en-IN')}
                     </span>
                   </div>
 
@@ -469,9 +495,11 @@ export default function HomePage() {
                     className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#C80815] via-[#E11D48] to-amber-600 px-6 py-4 text-sm font-extrabold text-white shadow-xl shadow-red-950/60 transition hover:scale-[1.01] hover:brightness-110"
                   >
                     <ShoppingBag className="h-4 w-4" />
-                    {isOverflow
-                      ? 'Proceed & Request Super Admin Approval'
-                      : 'Proceed to Payment'}
+                    {selectedArea === 'OTHER'
+                      ? 'Request Super Admin Approval'
+                      : isOverflow
+                        ? 'Proceed & Request Super Admin Approval'
+                        : 'Proceed to Payment'}
                   </button>
                 </div>
               </div>
@@ -485,8 +513,9 @@ export default function HomePage() {
         onClose={() => setIsPaymentOpen(false)}
         onReturnHome={handleReturnHome}
         quantity={quantity}
-        unitPrice={campaign.bucketPrice}
+        unitPrice={getBucketPrice(biryaniType)}
         isOverflow={isOverflow}
+        isOtherLocation={selectedArea === 'OTHER'}
         customer={{
           customerName,
           customerPhone,

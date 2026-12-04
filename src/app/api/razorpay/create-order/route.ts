@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
-import { prisma } from '@/lib/prisma';
+import { getBucketPrice } from '@/lib/pricing';
 
 export async function POST(req: NextRequest) {
   try {
@@ -17,16 +17,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { quantity } = await req.json();
+    const { quantity, biryaniType } = await req.json();
     const qty = Number(quantity);
     if (!Number.isInteger(qty) || qty < 1) {
       return NextResponse.json({ error: 'Invalid bucket quantity' }, { status: 400 });
     }
 
-    const config = await prisma.campaignConfig.findUnique({
-      where: { id: 'christmas-2026' },
-    });
-    const unitPrice = config?.bucketPrice ?? 2999;
+    const unitPrice = getBucketPrice(biryaniType);
     const amountInPaise = qty * unitPrice * 100;
 
     const razorpay = new Razorpay({

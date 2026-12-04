@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
+import { sendSuperAdminDecisionEmail } from '@/lib/email';
 
 export async function POST(req: NextRequest) {
   try {
@@ -26,6 +27,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const isOtherLocation = order.areaCode === 'OTHER';
+    const defaultAcceptNote = isOtherLocation
+      ? 'Other location order approved by Super Admin (Pickup Only)'
+      : 'Overflow approved by Super Admin';
+    const defaultRejectNote = isOtherLocation
+      ? 'Sorry, we are unable to fulfill this location request at the moment'
+      : 'Declined: 1,000-bucket Christmas cap reached';
+
     const updated = await prisma.order.update({
       where: { id: orderId },
       data:
@@ -33,17 +42,22 @@ export async function POST(req: NextRequest) {
           ? {
               status: 'CONFIRMED',
               paymentStatus: order.paymentMethod === 'COD' ? 'PENDING' : 'PAID',
-              superAdminNote: note?.trim() || 'Overflow approved by Super Admin',
+              superAdminNote: note?.trim() || defaultAcceptNote,
             }
           : {
               status: 'REJECTED',
-              paymentStatus: 'REFUNDED',
-              superAdminNote:
-                note?.trim() || 'Declined: 2,000-bucket Christmas cap reached',
+              paymentStatus: order.paymentMethod === 'COD' ? 'PENDING' : 'REFUNDED',
+              superAdminNote: note?.trim() || defaultRejectNote,
             },
     });
 
-    return NextResponse.json({ order: updated });
+    const emailResult = await sendSuperAdminDecisionEmail(
+      updated,
+      decision,
+      updated.superAdminNote
+    );
+
+    return NextResponse.json({ order: updated, emailSent: emailResult.sent });
   } catch (err) {
     console.error('POST /api/super-admin/approvals error:', err);
     return NextResponse.json({ error: 'Approval action failed' }, { status: 500 });

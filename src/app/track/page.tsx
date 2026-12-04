@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Search, Package, Phone, MapPin, CheckCircle2, Clock, XCircle } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
+import { formatIndianPhone } from '@/lib/phone';
 import { FestiveParticles } from '@/components/three/FestiveParticles';
 
 export default function TrackOrderPage() {
@@ -135,7 +136,14 @@ export default function TrackOrderPage() {
                   <div className="flex items-center gap-2 sm:col-span-2">
                     <Phone className="h-4 w-4 text-amber-400" />
                     <span>
-                      {order.areaCode === 'A' ? 'Thirunindravur' : order.areaCode === 'B' ? 'Avadi' : 'Padi'} Hub: <strong>{order.areaAdmin.adminName}</strong> ({order.areaAdmin.phone})
+                      {order.areaCode === 'A'
+                        ? 'Thirunindravur'
+                        : order.areaCode === 'B'
+                          ? 'Avadi'
+                          : order.areaCode === 'C'
+                            ? 'Padi'
+                            : 'Other'}{' '}
+                      Hub: <strong>{order.areaAdmin.adminName}</strong> ({formatIndianPhone(order.areaAdmin.phone)})
                     </span>
                   </div>
                 )}
