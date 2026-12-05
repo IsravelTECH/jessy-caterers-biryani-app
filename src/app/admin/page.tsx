@@ -14,10 +14,12 @@ import {
   RefreshCw,
   MessageCircle,
   Search,
+  Pencil,
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
 import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
 import { formatIndianPhone } from '@/lib/phone';
+import { EditOrderModal } from '@/components/admin/EditOrderModal';
 
 const HUB_NAMES: Record<string, string> = {
   A: 'Thirunindravur',
@@ -31,6 +33,7 @@ export default function AreaAdminDashboard() {
   const [orders, setOrders] = useState<any[]>([]);
   const [areaProfile, setAreaProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [editingOrder, setEditingOrder] = useState<any>(null);
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -284,18 +287,19 @@ export default function AreaAdminDashboard() {
                   <th className="px-5 py-3.5">Payment</th>
                   <th className="px-5 py-3.5">Fulfillment</th>
                   <th className="px-5 py-3.5">WhatsApp</th>
+                  <th className="px-5 py-3.5">Edit</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10 text-amber-50">
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-5 py-8 text-center text-amber-200/60">
+                    <td colSpan={7} className="px-5 py-8 text-center text-amber-200/60">
                       Loading {hubName} orders...
                     </td>
                   </tr>
                 ) : filteredOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-5 py-8 text-center text-amber-200/60">
+                    <td colSpan={7} className="px-5 py-8 text-center text-amber-200/60">
                       No matching orders in {hubName}.
                     </td>
                   </tr>
@@ -373,6 +377,16 @@ export default function AreaAdminDashboard() {
                             {isSent ? 'Resent' : 'Send'}
                           </a>
                         </td>
+                        <td className="px-5 py-4">
+                          <button
+                            type="button"
+                            title="Edit Order"
+                            onClick={() => setEditingOrder(order)}
+                            className="rounded-lg border border-amber-400/30 bg-amber-500/15 p-2 text-amber-200 transition hover:bg-amber-500/30"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
                       </tr>
                     );
                   })
@@ -382,6 +396,15 @@ export default function AreaAdminDashboard() {
           </div>
         </div>
       </main>
+
+      {editingOrder && (
+        <EditOrderModal
+          order={editingOrder}
+          isSuperAdmin={false}
+          onClose={() => setEditingOrder(null)}
+          onSaved={loadData}
+        />
+      )}
     </div>
   );
 }

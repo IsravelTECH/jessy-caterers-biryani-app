@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
+import { getBucketPrice } from '@/lib/pricing';
 
 const ALLOWED_FULFILLMENT_STATUSES = [
   'CONFIRMED',
@@ -20,34 +21,104 @@ export async function PATCH(
     }
 
     const { id } = await context.params;
-    const { status, paymentStatus } = await req.json();
+    const body = await req.json();
+    const {
+      status,
+      paymentStatus,
+      paymentMethod,
+      customerName,
+      customerPhone,
+      customerEmail,
+      biryaniType,
+      quantity,
+      areaCode,
+    } = body;
 
     const existing = await prisma.order.findUnique({ where: { id } });
     if (!existing) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    // Area Admin can only manage orders in their own area
+    // Area Admin can only manage orders in their own hub
     if (session.role === 'ADMIN' && existing.areaCode !== session.areaCode) {
-      return NextResponse.json({ error: 'Forbidden for this area' }, { status: 403 });
+      return NextResponse.json({ error: 'Forbidden for this hub' }, { status: 403 });
     }
 
-    // Pending overflow orders can only be approved/rejected via Super Admin approval endpoint
+    // Pending approval orders can only be approved/rejected via Super Admin approval endpoint
     if (existing.status === 'PENDING_SUPER_ADMIN_APPROVAL') {
       return NextResponse.json(
-        { error: 'Overflow orders require Super Admin approval first.' },
+        { error: 'Pending orders require Super Admin approval first.' },
         { status: 400 }
       );
     }
 
-    const data: Record<string, string> = {};
+    const data: Record<string, string | number | null> = {};
+
+    if (typeof customerName === 'string') {
+      const trimmed = customerName.trim();
+      if (!trimmed) {
+        return NextResponse.json({ error: 'Customer name is required.' }, { status: 400 });
+      }
+      data.customerName = trimmed;
+    }
+
+    if (typeof customerPhone === 'string') {
+      const cleanPhone = customerPhone.replace(/\D/g, '');
+      if (!/^\d{10}$/.test(cleanPhone)) {
+        return NextResponse.json(
+          { error: 'Phone number must be exactly 10 digits.' },
+          { status: 400 }
+        );
+      }
+      data.customerPhone = cleanPhone;
+    }
+
+    if (customerEmail !== undefined) {
+      data.customerEmail = customerEmail ? String(customerEmail).trim() : null;
+    }
+
+    const nextBiryaniType =
+      biryaniType !== undefined
+        ? ['CHICKEN', 'MUTTON'].includes(String(biryaniType).toUpperCase())
+          ? String(biryaniType).toUpperCase()
+          : existing.biryaniType
+        : existing.biryaniType;
+
+    const nextQty = quantity !== undefined ? Number(quantity) : existing.quantity;
+    if (!Number.isInteger(nextQty) || nextQty < 1) {
+      return NextResponse.json(
+        { error: 'Quantity must be at least 1 bucket.' },
+        { status: 400 }
+      );
+    }
+
+    if (biryaniType !== undefined || quantity !== undefined) {
+      const nextUnitPrice = getBucketPrice(nextBiryaniType);
+      data.biryaniType = nextBiryaniType;
+      data.quantity = nextQty;
+      data.unitPrice = nextUnitPrice;
+      data.totalAmount = nextQty * nextUnitPrice;
+    }
+
+    if (areaCode !== undefined && session.role === 'SUPER_ADMIN') {
+      if (!['A', 'B', 'C'].includes(areaCode)) {
+        return NextResponse.json({ error: 'Invalid hub selection.' }, { status: 400 });
+      }
+      data.areaCode = areaCode;
+    }
+
+    if (paymentMethod && ['COD', 'RAZORPAY', 'UPI', 'CARD'].includes(paymentMethod)) {
+      data.paymentMethod = paymentMethod;
+    }
+
     if (status) {
       if (!ALLOWED_FULFILLMENT_STATUSES.includes(status)) {
         return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
       }
       data.status = status;
     }
-    if (paymentStatus && ['PAID', 'PENDING'].includes(paymentStatus)) {
+
+    if (paymentStatus && ['PAID', 'PENDING', 'REFUNDED'].includes(paymentStatus)) {
       data.paymentStatus = paymentStatus;
     }
 
@@ -60,5 +131,32 @@ export async function PATCH(
   } catch (err) {
     console.error('PATCH /api/orders/[id] error:', err);
     return NextResponse.json({ error: 'Failed to update order' }, { status: 500 });
+  }
+}
+
+export async function DELETE(
+  _req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getSession();
+    if (!session || session.role !== 'SUPER_ADMIN') {
+      return NextResponse.json(
+        { error: 'Only Super Admin can delete orders.' },
+        { status: 403 }
+      );
+    }
+
+    const { id } = await context.params;
+    const existing = await prisma.order.findUnique({ where: { id } });
+    if (!existing) {
+      return NextResponse.json({ error: 'Order not found' }, { status: 404 });
+    }
+
+    await prisma.order.delete({ where: { id } });
+    return NextResponse.json({ deleted: true, id });
+  } catch (err) {
+    console.error('DELETE /api/orders/[id] error:', err);
+    return NextResponse.json({ error: 'Failed to delete order' }, { status: 500 });
   }
 }

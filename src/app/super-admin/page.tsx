@@ -16,10 +16,13 @@ import {
   Save,
   MessageCircle,
   Search,
+  Pencil,
+  Trash2,
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
 import { formatIndianPhone } from '@/lib/phone';
 import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
+import { EditOrderModal } from '@/components/admin/EditOrderModal';
 
 const HUB_NAMES: Record<string, string> = {
   A: 'Thirunindravur',
@@ -41,6 +44,8 @@ export default function SuperAdminDashboard() {
   const [sentWhatsAppIds, setSentWhatsAppIds] = useState<Record<string, boolean>>({});
   const [editingAdmin, setEditingAdmin] = useState<any>(null);
   const [savingAdmin, setSavingAdmin] = useState(false);
+  const [editingOrder, setEditingOrder] = useState<any>(null);
+  const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
   const [notesByOrder, setNotesByOrder] = useState<Record<string, string>>({});
   const [decisionBusyId, setDecisionBusyId] = useState<string | null>(null);
 
@@ -126,6 +131,19 @@ export default function SuperAdminDashboard() {
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/login');
+  };
+
+  const handleDeleteOrder = async (order: any) => {
+    if (!window.confirm(`Delete order ${order.orderCode} (${order.customerName})?`)) {
+      return;
+    }
+    setDeletingOrderId(order.id);
+    try {
+      await fetch(`/api/orders/${order.id}`, { method: 'DELETE' });
+      await loadAll();
+    } finally {
+      setDeletingOrderId(null);
+    }
   };
 
   const overflowQueue = orders.filter(
@@ -499,6 +517,7 @@ export default function SuperAdminDashboard() {
                   <th className="px-5 py-3">Amount</th>
                   <th className="px-5 py-3">Fulfillment</th>
                   <th className="px-5 py-3">WhatsApp</th>
+                  <th className="px-5 py-3">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/10 text-amber-50">
@@ -548,6 +567,27 @@ export default function SuperAdminDashboard() {
                           {isSent ? 'Resent' : 'Send'}
                         </a>
                       </td>
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            title="Edit Order"
+                            onClick={() => setEditingOrder(o)}
+                            className="rounded-lg border border-amber-400/30 bg-amber-500/15 p-2 text-amber-200 transition hover:bg-amber-500/30"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Delete Order"
+                            disabled={deletingOrderId === o.id}
+                            onClick={() => handleDeleteOrder(o)}
+                            className="rounded-lg border border-red-400/30 bg-red-500/15 p-2 text-red-300 transition hover:bg-red-500/30 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}
@@ -556,6 +596,15 @@ export default function SuperAdminDashboard() {
           </div>
         </div>
       </main>
+
+      {editingOrder && (
+        <EditOrderModal
+          order={editingOrder}
+          isSuperAdmin
+          onClose={() => setEditingOrder(null)}
+          onSaved={loadAll}
+        />
+      )}
     </div>
   );
 }
