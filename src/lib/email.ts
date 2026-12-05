@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { getOrderBreakdown } from './pricing';
 
 export interface OrderEmailPayload {
   orderCode: string;
@@ -9,6 +10,8 @@ export interface OrderEmailPayload {
   pincode: string;
   areaCode: string;
   biryaniType: string;
+  chickenQuantity?: number;
+  muttonQuantity?: number;
   quantity: number;
   unitPrice: number;
   totalAmount: number;
@@ -30,32 +33,38 @@ export interface AreaAdminEmailInfo {
   pincodeRange: string;
 }
 
-const HUB_FALLBACK: Record<string, AreaAdminEmailInfo> = {
+const HUB_FALLBACK: Record<string, AreaAdminEmailInfo & { mapUrl: string }> = {
   A: {
     areaCode: 'A',
-    zoneName: 'Thirunindravur',
+    zoneName: 'Thirunindravur Hub',
     adminName: 'Thirunindravur Hub',
     phone: '+91 9629231504',
     address:
       'Jessy Caterers, 528, Ponnamal Nagar, Nadukuthagai, Thirunindravur, Tamil Nadu 602024',
     pincodeRange: '602024',
+    mapUrl:
+      'https://www.google.com/maps/search/?api=1&query=Jessy+Caterers+528+Ponnamal+Nagar+Nadukuthagai+Thirunindravur+Tamil+Nadu+602024',
   },
   B: {
     areaCode: 'B',
-    zoneName: 'Avadi',
+    zoneName: 'Avadi Hub',
     adminName: 'Avadi Hub',
     phone: '+91 8148272300',
     address:
       'APR Party Hall, 3, Jothi Ramalingam St, near Avadi Bus Depot, Bhaktavatsala Puram, Vasantham Nagar, Bakthavachalapuram, Avadi, Tamil Nadu 600054',
     pincodeRange: '600054',
+    mapUrl:
+      'https://www.google.com/maps/search/?api=1&query=APR+Party+Hall+3+Jothi+Ramalingam+St+Avadi+Tamil+Nadu+600054',
   },
   C: {
     areaCode: 'C',
-    zoneName: 'Padi',
+    zoneName: 'Padi Hub',
     adminName: 'Padi Hub',
     phone: '+91 9962970100',
-    address: 'Padi — TVS Lucas (Under the Bridge), Padi, Chennai',
+    address: 'Padi Saravana Stores (Below Padi Flyover), Padi, Chennai 600050',
     pincodeRange: '600050',
+    mapUrl:
+      'https://www.google.com/maps/search/?api=1&query=Saravana+Stores+Padi+Flyover+Chennai+600050',
   },
 };
 
@@ -159,25 +168,40 @@ export async function sendOrderConfirmationEmail(
     return { sent: false, reason: 'GMAIL_APP_PASSWORD not configured' };
   }
 
-  const rawHub = areaAdmin ?? HUB_FALLBACK[order.areaCode] ?? {
+  const fallbackHub = HUB_FALLBACK[order.areaCode];
+  const rawHub = areaAdmin ?? fallbackHub ?? {
     areaCode: order.areaCode,
     zoneName:
       order.areaCode === 'OTHER'
         ? 'Other Location (Custom Order Request)'
-        : `Zone ${order.areaCode}`,
+        : `Hub`,
     adminName:
       order.areaCode === 'OTHER' ? 'Super Admin Review' : 'Jessy Caterers Hub',
     phone: '+91 9629231504',
     address: 'Jessy Caterers, Chennai',
     pincodeRange: order.pincode,
   };
+  const hubDisplayName = fallbackHub?.zoneName || rawHub.zoneName;
+  const hubAddress = fallbackHub?.address || rawHub.address;
+  const hubMapUrl =
+    fallbackHub?.mapUrl ||
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(hubAddress)}`;
   const hubPhone = formatHubPhone(rawHub.phone);
 
-  const isMutton = order.biryaniType.toUpperCase() === 'MUTTON';
-  const biryaniShort = isMutton ? 'Mutton Biryani' : 'Chicken Biryani';
-  const biryaniLabel = isMutton
-    ? 'Mutton Biryani (Royal Feast)'
-    : 'Chicken Biryani (Classic Festive)';
+  const breakdown = getOrderBreakdown(order);
+  const isMutton = breakdown.biryaniType === 'MUTTON';
+  const biryaniShort =
+    breakdown.biryaniType === 'BOTH'
+      ? 'Chicken & Mutton Biryani'
+      : isMutton
+        ? 'Mutton Biryani'
+        : 'Chicken Biryani';
+  const biryaniLabel =
+    breakdown.biryaniType === 'BOTH'
+      ? `${breakdown.label} (Mixed Feast)`
+      : isMutton
+        ? 'Mutton Biryani (Royal Feast)'
+        : 'Chicken Biryani (Classic Festive)';
 
   const paymentLabel =
     order.paymentMethod === 'RAZORPAY'
@@ -188,7 +212,7 @@ export async function sendOrderConfirmationEmail(
 
   const statusLabel = formatStatusLabel(order.status);
   const isPendingApproval = order.status === 'PENDING_SUPER_ADMIN_APPROVAL';
-  const formattedTotal = `₹${order.totalAmount.toLocaleString('en-IN')}`;
+  const formattedTotal = breakdown.formulaText;
   const formattedUnit = `₹${order.unitPrice.toLocaleString('en-IN')}`;
   const servesRange = `${order.quantity * 7}–${order.quantity * 8} members`;
   const collectionWindow = 'After 25.12.2026 (11:30 AM) — Pickup Only';
@@ -227,9 +251,12 @@ export async function sendOrderConfirmationEmail(
     '',
     `PICKUP DETAILS (PICKUP ONLY):`,
     `- Pickup Starts: ${collectionWindow}`,
-    `- Assigned Hub: ${HUB_FALLBACK[order.areaCode]?.zoneName || rawHub.zoneName}`,
+    `- Assigned Hub: ${hubDisplayName}`,
     ...(order.areaCode !== 'OTHER'
-      ? [`- Hub Address: ${rawHub.address} (${rawHub.pincodeRange})`]
+      ? [
+          `- Hub Address: ${hubAddress}`,
+          `- Google Maps Location: ${hubMapUrl}`,
+        ]
       : []),
     `- Hub Contact: ${hubPhone}`,
     '',
@@ -244,7 +271,7 @@ export async function sendOrderConfirmationEmail(
     `- Registered Phone: ${order.customerPhone}`,
     '',
     `WHAT'S INSIDE EVERY BUCKET:`,
-    `- Signature Christmas Biryani (${isMutton ? 'Mutton' : 'Chicken'})`,
+    `- Signature Christmas Biryani (${breakdown.biryaniType === 'BOTH' ? 'Chicken & Mutton' : isMutton ? 'Mutton' : 'Chicken'})`,
     `- Onion Raita`,
     `- Brinjal Pachadi`,
     `- Chicken 65 (16 Pieces)`,
@@ -268,13 +295,14 @@ export async function sendOrderConfirmationEmail(
         <td style="padding:16px 18px;">
           <p style="margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:#facc15;font-weight:bold;">Pickup Details (Pickup Only)</p>
           <p style="margin:0 0 8px;font-size:16px;font-weight:bold;color:#ffffff;">${escapeHtml(collectionWindow)}</p>
-          <p style="margin:0 0 4px;font-size:13px;color:#e7d7c1;"><strong>Assigned Hub:</strong> ${escapeHtml(HUB_FALLBACK[order.areaCode]?.zoneName || rawHub.zoneName)}</p>
+          <p style="margin:0 0 4px;font-size:13px;color:#e7d7c1;"><strong>Assigned Hub:</strong> ${escapeHtml(hubDisplayName)}</p>
           ${
             order.areaCode !== 'OTHER'
-              ? `<p style="margin:0 0 4px;font-size:13px;color:#e7d7c1;"><strong>Hub Address:</strong> ${escapeHtml(rawHub.address)} (${escapeHtml(rawHub.pincodeRange)})</p>`
+              ? `<p style="margin:0 0 6px;font-size:13px;color:#e7d7c1;"><strong>Hub Address:</strong> <a href="${escapeHtml(hubMapUrl)}" style="color:#fde68a;text-decoration:underline;">${escapeHtml(hubAddress)}</a></p>
+                 <p style="margin:0 0 6px;"><a href="${escapeHtml(hubMapUrl)}" style="display:inline-block;background-color:#d4af37;color:#1a0809;text-decoration:none;font-weight:bold;font-size:12px;padding:6px 12px;border-radius:8px;">Open Pickup Location in Google Maps</a></p>`
               : ''
           }
-          <p style="margin:0;font-size:13px;color:#e7d7c1;"><strong>Hub Contact:</strong> ${escapeHtml(hubPhone)}</p>
+          <p style="margin:0;font-size:13px;color:#e7d7c1;"><strong>Hub Contact:</strong> <a href="tel:${escapeHtml(hubPhone.replace(/\s+/g, ''))}" style="color:#facc15;text-decoration:none;">${escapeHtml(hubPhone)}</a></p>
         </td>
       </tr>
     </table>
@@ -330,7 +358,7 @@ export async function sendOrderConfirmationEmail(
     <div style="background-color:#1a0809;border:1px solid #5b3a17;border-radius:10px;padding:14px 16px;margin-bottom:20px;">
       <p style="margin:0 0 6px;font-size:13px;color:#facc15;font-weight:bold;">What&apos;s Included in Every Bucket</p>
       <p style="margin:0;font-size:13px;line-height:1.6;color:#e7d7c1;">
-        Signature Christmas Biryani (${isMutton ? 'Mutton' : 'Chicken'}) • Onion Raita • Brinjal Pachadi • Chicken 65 (16 Pieces) • Bread Halwa
+        Signature Christmas Biryani (${breakdown.biryaniType === 'BOTH' ? 'Chicken & Mutton' : isMutton ? 'Mutton' : 'Chicken'}) • Onion Raita • Brinjal Pachadi • Chicken 65 (16 Pieces) • Bread Halwa
       </p>
     </div>
 
@@ -446,7 +474,7 @@ export async function sendOrderConfirmationEmail(
       }
       <tr>
         <td style="color:#cbb89d;">Assigned Hub &amp; Pickup</td>
-        <td align="right" style="color:#ffffff;">Hub ${escapeHtml(rawHub.areaCode)} — ${escapeHtml(rawHub.zoneName)} (${escapeHtml(hubPhone)})<br />${escapeHtml(collectionWindow)}</td>
+        <td align="right" style="color:#ffffff;">${escapeHtml(hubDisplayName)} (${escapeHtml(hubPhone)})<br />${escapeHtml(collectionWindow)}</td>
       </tr>
     </table>
 
@@ -537,11 +565,15 @@ export async function sendSuperAdminDecisionEmail(
 
   const isAccept = decision === 'ACCEPT';
   const isOther = order.areaCode === 'OTHER';
-  const isMutton = order.biryaniType.toUpperCase() === 'MUTTON';
-  const biryaniLabel = isMutton
-    ? 'Mutton Biryani (Royal Feast)'
-    : 'Chicken Biryani (Classic Festive)';
-  const formattedTotal = `₹${order.totalAmount.toLocaleString('en-IN')}`;
+  const breakdown = getOrderBreakdown(order);
+  const isMutton = breakdown.biryaniType === 'MUTTON';
+  const biryaniLabel =
+    breakdown.biryaniType === 'BOTH'
+      ? `${breakdown.label} (Mixed Feast)`
+      : isMutton
+        ? 'Mutton Biryani (Royal Feast)'
+        : 'Chicken Biryani (Classic Festive)';
+  const formattedTotal = breakdown.formulaText;
   const servesRange = `${order.quantity * 7}–${order.quantity * 8} members`;
   const collectionWindow = 'After 25.12.2026 (11:30 AM) — Pickup Only';
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL
@@ -589,7 +621,8 @@ export async function sendSuperAdminDecisionEmail(
         ...(hub
           ? [
               `- Assigned Hub: ${hub.zoneName}`,
-              `- Hub Address: ${hub.address} (${hub.pincodeRange})`,
+              `- Hub Address: ${hub.address}`,
+              `- Google Maps Location: ${hub.mapUrl}`,
               `- Hub Contact: ${hubPhone}`,
             ]
           : [`- Support Contact: ${hubPhone}`]),
@@ -650,10 +683,11 @@ export async function sendSuperAdminDecisionEmail(
             ${
               hub
                 ? `<p style="margin:0 0 4px;font-size:13px;color:#e7d7c1;"><strong>Assigned Hub:</strong> ${escapeHtml(hub.zoneName)}</p>
-                   <p style="margin:0 0 4px;font-size:13px;color:#e7d7c1;"><strong>Hub Address:</strong> ${escapeHtml(hub.address)} (${escapeHtml(hub.pincodeRange)})</p>`
+                   <p style="margin:0 0 6px;font-size:13px;color:#e7d7c1;"><strong>Hub Address:</strong> <a href="${escapeHtml(hub.mapUrl)}" style="color:#fde68a;text-decoration:underline;">${escapeHtml(hub.address)}</a></p>
+                   <p style="margin:0 0 6px;"><a href="${escapeHtml(hub.mapUrl)}" style="display:inline-block;background-color:#d4af37;color:#1a0809;text-decoration:none;font-weight:bold;font-size:12px;padding:6px 12px;border-radius:8px;">Open Pickup Location in Google Maps</a></p>`
                 : ''
             }
-            <p style="margin:0;font-size:13px;color:#e7d7c1;"><strong>Hub Contact:</strong> ${escapeHtml(hubPhone)}</p>
+            <p style="margin:0;font-size:13px;color:#e7d7c1;"><strong>Hub Contact:</strong> <a href="tel:${escapeHtml(hubPhone.replace(/\s+/g, ''))}" style="color:#facc15;text-decoration:none;">${escapeHtml(hubPhone)}</a></p>
           </td>
         </tr>
       </table>

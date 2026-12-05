@@ -23,8 +23,8 @@ async function main() {
   const areaAdmins = [
     {
       areaCode: 'A',
-      zoneName: 'Zone A — Thirunindravur',
-      adminName: 'Admin A — Thirunindravur Hub',
+      zoneName: 'Thirunindravur Hub',
+      adminName: 'Thirunindravur Hub',
       phone: '+91 9629231504',
       address:
         'Jessy Caterers, 528, Ponnamal Nagar, Nadukuthagai, Thirunindravur, Tamil Nadu 602024',
@@ -32,8 +32,8 @@ async function main() {
     },
     {
       areaCode: 'B',
-      zoneName: 'Zone B — Avadi',
-      adminName: 'Admin B — Avadi Hub',
+      zoneName: 'Avadi Hub',
+      adminName: 'Avadi Hub',
       phone: '+91 8148272300',
       address:
         'APR Party Hall, 3, Jothi Ramalingam St, near Avadi Bus Depot, Bhaktavatsala Puram, Vasantham Nagar, Bakthavachalapuram, Avadi, Tamil Nadu 600054',
@@ -41,11 +41,11 @@ async function main() {
     },
     {
       areaCode: 'C',
-      zoneName: 'Zone C — Padi (TVS Lucas)',
-      adminName: 'Admin C — Padi Pickup Hub',
+      zoneName: 'Padi Hub',
+      adminName: 'Padi Pickup Hub',
       phone: '+91 9962970100',
       address:
-        'Padi — TVS Lucas (Under the Bridge), Padi, Chennai',
+        'Padi Saravana Stores (Below Padi Flyover), Padi, Chennai 600050',
       pincodeRange: '600050',
     },
   ];

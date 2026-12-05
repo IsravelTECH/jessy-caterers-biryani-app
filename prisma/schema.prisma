@@ -45,7 +45,9 @@ model Order {
   address           String
   pincode           String
   areaCode          String   // "A" | "B" | "C"
-  biryaniType       String   @default("CHICKEN") // "CHICKEN" | "MUTTON"
+  biryaniType       String   @default("CHICKEN") // "CHICKEN" | "MUTTON" | "BOTH"
+  chickenQuantity   Int      @default(0)
+  muttonQuantity    Int      @default(0)
   quantity          Int
   unitPrice         Int
   totalAmount       Int

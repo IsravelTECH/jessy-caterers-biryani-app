@@ -19,6 +19,7 @@ import {
 import { AREA_LABELS, type AreaAdminInfo, type LocationCode } from './AreaAdminSelector';
 import { formatIndianPhone } from '@/lib/phone';
 import { buildShareWhatsAppUrl } from '@/lib/whatsapp';
+import { getOrderBreakdown } from '@/lib/pricing';
 
 declare global {
   interface Window {
@@ -39,6 +40,8 @@ interface OrderResult {
     pincode: string;
     areaCode: string;
     biryaniType?: string;
+    chickenQuantity?: number;
+    muttonQuantity?: number;
     quantity: number;
     totalAmount: number;
     paymentMethod: string;
@@ -57,7 +60,7 @@ interface CustomerDetails {
   address: string;
   pincode: string;
   areaCode: LocationCode;
-  biryaniType: 'CHICKEN' | 'MUTTON';
+  biryaniType: 'CHICKEN' | 'MUTTON' | 'BOTH';
 }
 
 interface PaymentModalProps {
@@ -65,6 +68,9 @@ interface PaymentModalProps {
   onClose: () => void;
   onReturnHome: () => void;
   quantity: number;
+  chickenQuantity?: number;
+  muttonQuantity?: number;
+  totalAmount?: number;
   unitPrice: number;
   isOverflow: boolean;
   isOtherLocation?: boolean;
@@ -93,6 +99,9 @@ export function PaymentModal({
   onClose,
   onReturnHome,
   quantity,
+  chickenQuantity = 0,
+  muttonQuantity = 0,
+  totalAmount: totalAmountProp,
   unitPrice,
   isOverflow,
   isOtherLocation = false,
@@ -104,7 +113,7 @@ export function PaymentModal({
   const [method, setMethod] = useState<'RAZORPAY' | 'COD'>('RAZORPAY');
   const [submitting, setSubmitting] = useState(false);
   const [payError, setPayError] = useState('');
-  const totalAmount = quantity * unitPrice;
+  const totalAmount = totalAmountProp ?? quantity * unitPrice;
   const requiresApproval = isOverflow || isOtherLocation;
 
   const handlePay = async () => {
@@ -128,7 +137,12 @@ export function PaymentModal({
       const createRes = await fetch('/api/razorpay/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ quantity, biryaniType: customer.biryaniType }),
+        body: JSON.stringify({
+          quantity,
+          biryaniType: customer.biryaniType,
+          chickenQuantity,
+          muttonQuantity,
+        }),
       });
       const createData = await createRes.json();
       if (!createRes.ok) {
@@ -142,7 +156,11 @@ export function PaymentModal({
         amount: createData.amount,
         currency: createData.currency,
         name: 'Jessy Caterers',
-        description: `${quantity} × Christmas ${customer.biryaniType === 'MUTTON' ? 'Mutton' : 'Chicken'} Biryani Bucket`,
+        description: `${
+          chickenQuantity > 0 && muttonQuantity > 0
+            ? `${chickenQuantity} Chicken + ${muttonQuantity} Mutton`
+            : `${quantity} × ${customer.biryaniType === 'MUTTON' ? 'Mutton' : 'Chicken'}`
+        } Christmas Biryani Bucket`,
         image: '/images/jc-icon.png',
         order_id: createData.razorpayOrderId,
         prefill: {
@@ -166,6 +184,8 @@ export function PaymentModal({
               body: JSON.stringify({
                 ...response,
                 ...customer,
+                chickenQuantity,
+                muttonQuantity,
                 quantity,
               }),
             });
@@ -405,8 +425,7 @@ export function PaymentModal({
                   <div className="flex justify-between">
                     <span className="text-amber-200/60">Christmas Buckets</span>
                     <span className="font-bold text-amber-300">
-                      {orderResult.order.quantity} ×{' '}
-                      {orderResult.order.biryaniType === 'MUTTON' ? 'Mutton' : 'Chicken'} (Feeds ~
+                      {getOrderBreakdown(orderResult.order).label} (Feeds ~
                       {orderResult.order.quantity * 7}–{orderResult.order.quantity * 8})
                     </span>
                   </div>

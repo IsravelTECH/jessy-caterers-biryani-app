@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
-import { getBucketPrice } from '@/lib/pricing';
+import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
 
 const ALLOWED_FULFILLMENT_STATUSES = [
   'CONFIRMED',
@@ -30,6 +30,8 @@ export async function PATCH(
       customerPhone,
       customerEmail,
       biryaniType,
+      chickenQuantity,
+      muttonQuantity,
       quantity,
       areaCode,
     } = body;
@@ -77,24 +79,46 @@ export async function PATCH(
       data.customerEmail = customerEmail ? String(customerEmail).trim() : null;
     }
 
-    const nextBiryaniType =
-      biryaniType !== undefined
-        ? ['CHICKEN', 'MUTTON'].includes(String(biryaniType).toUpperCase())
-          ? String(biryaniType).toUpperCase()
-          : existing.biryaniType
-        : existing.biryaniType;
-
-    const nextQty = quantity !== undefined ? Number(quantity) : existing.quantity;
-    if (!Number.isInteger(nextQty) || nextQty < 1) {
-      return NextResponse.json(
-        { error: 'Quantity must be at least 1 bucket.' },
-        { status: 400 }
-      );
-    }
-
-    if (biryaniType !== undefined || quantity !== undefined) {
+    const hasSplit = chickenQuantity !== undefined || muttonQuantity !== undefined;
+    if (hasSplit) {
+      const cQty = Math.max(0, Number(chickenQuantity) || 0);
+      const mQty = Math.max(0, Number(muttonQuantity) || 0);
+      if (!Number.isInteger(cQty) || !Number.isInteger(mQty) || cQty + mQty < 1) {
+        return NextResponse.json(
+          { error: 'Please select at least 1 Chicken or Mutton bucket.' },
+          { status: 400 }
+        );
+      }
+      const nextQty = cQty + mQty;
+      const nextType = cQty > 0 && mQty > 0 ? 'BOTH' : mQty > 0 ? 'MUTTON' : 'CHICKEN';
+      const nextTotal = cQty * BIRYANI_PRICES.CHICKEN + mQty * BIRYANI_PRICES.MUTTON;
+      data.chickenQuantity = cQty;
+      data.muttonQuantity = mQty;
+      data.quantity = nextQty;
+      data.biryaniType = nextType;
+      data.unitPrice =
+        nextType === 'BOTH'
+          ? Math.round(nextTotal / nextQty)
+          : getBucketPrice(nextType);
+      data.totalAmount = nextTotal;
+    } else if (biryaniType !== undefined || quantity !== undefined) {
+      const nextBiryaniType =
+        biryaniType !== undefined
+          ? ['CHICKEN', 'MUTTON'].includes(String(biryaniType).toUpperCase())
+            ? String(biryaniType).toUpperCase()
+            : existing.biryaniType
+          : existing.biryaniType;
+      const nextQty = quantity !== undefined ? Number(quantity) : existing.quantity;
+      if (!Number.isInteger(nextQty) || nextQty < 1) {
+        return NextResponse.json(
+          { error: 'Quantity must be at least 1 bucket.' },
+          { status: 400 }
+        );
+      }
       const nextUnitPrice = getBucketPrice(nextBiryaniType);
       data.biryaniType = nextBiryaniType;
+      data.chickenQuantity = nextBiryaniType === 'MUTTON' ? 0 : nextQty;
+      data.muttonQuantity = nextBiryaniType === 'MUTTON' ? nextQty : 0;
       data.quantity = nextQty;
       data.unitPrice = nextUnitPrice;
       data.totalAmount = nextQty * nextUnitPrice;

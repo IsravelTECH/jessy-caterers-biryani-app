@@ -21,7 +21,7 @@ import {
 import { Navbar } from '@/components/shared/Navbar';
 import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
 import { formatIndianPhone } from '@/lib/phone';
-import { getBucketPrice } from '@/lib/pricing';
+import { getOrderBreakdown } from '@/lib/pricing';
 import { exportOrdersToExcel, exportOrdersToPdf } from '@/lib/exportOrders';
 import { EditOrderModal } from '@/components/admin/EditOrderModal';
 
@@ -135,6 +135,14 @@ export default function AreaAdminDashboard() {
     (o) => o.status !== 'REJECTED' && o.status !== 'PENDING_SUPER_ADMIN_APPROVAL'
   );
   const totalBuckets = activeOrders.reduce((sum, o) => sum + o.quantity, 0);
+  const totalChickenBuckets = activeOrders.reduce(
+    (sum, o) => sum + getOrderBreakdown(o).chickenQty,
+    0
+  );
+  const totalMuttonBuckets = activeOrders.reduce(
+    (sum, o) => sum + getOrderBreakdown(o).muttonQty,
+    0
+  );
   const totalRevenue = activeOrders.reduce((sum, o) => sum + o.totalAmount, 0);
   const readyCount = activeOrders.filter((o) => o.status === 'OUT_FOR_DELIVERY').length;
 
@@ -203,14 +211,31 @@ export default function AreaAdminDashboard() {
         )}
 
         {/* KPI Cards */}
-        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <motion.div whileHover={{ y: -3 }} className="glass-card rounded-2xl p-5">
             <div className="flex items-center justify-between text-amber-300">
-              <span className="text-xs font-bold uppercase">{hubName} Buckets</span>
+              <span className="text-xs font-bold uppercase">{hubName} Total Buckets</span>
               <Package className="h-5 w-5" />
             </div>
             <p className="mt-2 font-serif text-3xl font-extrabold text-white">
               {totalBuckets.toLocaleString()}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold text-amber-200/80">
+              Chicken: <span className="text-white">{totalChickenBuckets}</span> • Mutton:{' '}
+              <span className="text-white">{totalMuttonBuckets}</span>
+            </p>
+          </motion.div>
+
+          <motion.div whileHover={{ y: -3 }} className="glass-card rounded-2xl p-5">
+            <div className="flex items-center justify-between text-amber-300">
+              <span className="text-xs font-bold uppercase">Chicken / Mutton</span>
+              <Package className="h-5 w-5" />
+            </div>
+            <p className="mt-2 font-serif text-2xl font-extrabold text-white">
+              {totalChickenBuckets} <span className="text-sm font-normal text-amber-200/75">Chicken</span>
+            </p>
+            <p className="font-serif text-2xl font-extrabold text-amber-300">
+              {totalMuttonBuckets} <span className="text-sm font-normal text-amber-200/75">Mutton</span>
             </p>
           </motion.div>
 
@@ -333,6 +358,7 @@ export default function AreaAdminDashboard() {
                 ) : (
                   filteredOrders.map((order) => {
                     const isSent = !!sentWhatsAppIds[order.id];
+                    const breakdown = getOrderBreakdown(order);
                     return (
                       <tr key={order.id} className="hover:bg-white/5">
                         <td className="px-5 py-4 font-bold text-amber-300">
@@ -350,18 +376,9 @@ export default function AreaAdminDashboard() {
                           )}
                         </td>
                         <td className="px-5 py-4 font-extrabold text-white">
-                          <div className="whitespace-nowrap">
-                            {order.quantity} × ₹
-                            {(
-                              order.unitPrice || getBucketPrice(order.biryaniType)
-                            ).toLocaleString('en-IN')}{' '}
-                            ={' '}
-                            <span className="text-amber-300">
-                              ₹{order.totalAmount.toLocaleString('en-IN')}
-                            </span>
-                          </div>
+                          <div className="whitespace-nowrap">{breakdown.formulaText}</div>
                           <div className="text-[10px] font-semibold text-amber-200/75">
-                            {order.biryaniType || 'CHICKEN'} • Total to Pay
+                            {breakdown.label} • Total to Pay
                           </div>
                         </td>
                         <td className="px-5 py-4">

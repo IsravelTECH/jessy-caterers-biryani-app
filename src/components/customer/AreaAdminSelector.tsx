@@ -48,10 +48,10 @@ const FALLBACK_AREA_ADMINS: AreaAdminInfo[] = [
   {
     id: 'fallback-c',
     areaCode: 'C',
-    zoneName: 'Zone C — Padi (TVS Lucas)',
-    adminName: 'Admin C — Padi Pickup Hub',
+    zoneName: 'Padi Hub',
+    adminName: 'Padi Pickup Hub',
     phone: '+91 9962970100',
-    address: 'Padi — TVS Lucas (Under the Bridge), Padi, Chennai',
+    address: 'Padi Saravana Stores (Below Padi Flyover), Padi, Chennai 600050',
     pincodeRange: '600050',
   },
 ];

@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
 import { formatIndianPhone } from '@/lib/phone';
-import { getBucketPrice } from '@/lib/pricing';
+import { getOrderBreakdown } from '@/lib/pricing';
 import { exportOrdersToExcel, exportOrdersToPdf } from '@/lib/exportOrders';
 import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
 import { EditOrderModal } from '@/components/admin/EditOrderModal';
@@ -157,6 +157,14 @@ export default function SuperAdminDashboard() {
     (o) => o.status !== 'REJECTED' && o.status !== 'PENDING_SUPER_ADMIN_APPROVAL'
   );
   const totalRevenue = approvedOrders.reduce((s, o) => s + o.totalAmount, 0);
+  const totalChickenBuckets = approvedOrders.reduce(
+    (s, o) => s + getOrderBreakdown(o).chickenQty,
+    0
+  );
+  const totalMuttonBuckets = approvedOrders.reduce(
+    (s, o) => s + getOrderBreakdown(o).muttonQty,
+    0
+  );
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -215,6 +223,10 @@ export default function SuperAdminDashboard() {
             </div>
             <p className="mt-2 font-serif text-2xl font-extrabold text-white">
               {campaign?.totalSoldBuckets ?? 0} / {campaign?.maxBuckets ?? 1000}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold text-amber-200/80">
+              Chicken: <span className="text-white">{totalChickenBuckets}</span> • Mutton:{' '}
+              <span className="text-white">{totalMuttonBuckets}</span>
             </p>
           </div>
 
@@ -548,6 +560,7 @@ export default function SuperAdminDashboard() {
                 {filteredOrders.map((o) => {
                   const isSent = !!sentWhatsAppIds[o.id];
                   const hubObj = areaAdmins.find((a) => a.areaCode === o.areaCode);
+                  const breakdown = getOrderBreakdown(o);
                   const fulfillmentLabel =
                     o.status === 'OUT_FOR_DELIVERY'
                       ? 'Ready to Pickup'
@@ -569,16 +582,9 @@ export default function SuperAdminDashboard() {
                         )}
                       </td>
                       <td className="px-5 py-3.5 font-extrabold">
-                        <div className="whitespace-nowrap">
-                          {o.quantity} × ₹
-                          {(o.unitPrice || getBucketPrice(o.biryaniType)).toLocaleString('en-IN')}{' '}
-                          ={' '}
-                          <span className="text-amber-300">
-                            ₹{o.totalAmount.toLocaleString('en-IN')}
-                          </span>
-                        </div>
+                        <div className="whitespace-nowrap">{breakdown.formulaText}</div>
                         <div className="text-[10px] font-semibold text-amber-200/75">
-                          {o.biryaniType || 'CHICKEN'} • Total to Pay
+                          {breakdown.label} • Total to Pay
                         </div>
                       </td>
                       <td className="px-5 py-3.5">

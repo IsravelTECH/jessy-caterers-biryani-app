@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { sendOrderConfirmationEmail } from '@/lib/email';
-import { getBucketPrice } from '@/lib/pricing';
+import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
 
 export async function GET(req: NextRequest) {
   try {
@@ -65,6 +65,8 @@ export async function POST(req: NextRequest) {
       pincode,
       areaCode,
       biryaniType,
+      chickenQuantity,
+      muttonQuantity,
       quantity,
       paymentMethod,
     } = body;
@@ -88,30 +90,53 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const qty = Number(quantity);
-    if (!Number.isInteger(qty) || qty < 1) {
-      return NextResponse.json(
-        { error: 'Quantity must be at least 1 bucket.' },
-        { status: 400 }
-      );
+    const hasSplit = chickenQuantity !== undefined || muttonQuantity !== undefined;
+    let cQty = 0;
+    let mQty = 0;
+    if (hasSplit) {
+      cQty = Math.max(0, Number(chickenQuantity) || 0);
+      mQty = Math.max(0, Number(muttonQuantity) || 0);
+      if (!Number.isInteger(cQty) || !Number.isInteger(mQty) || cQty + mQty < 1) {
+        return NextResponse.json(
+          { error: 'Please select at least 1 Chicken or Mutton bucket.' },
+          { status: 400 }
+        );
+      }
+    } else {
+      const legacyQty = Number(quantity);
+      if (!Number.isInteger(legacyQty) || legacyQty < 1) {
+        return NextResponse.json(
+          { error: 'Quantity must be at least 1 bucket.' },
+          { status: 400 }
+        );
+      }
+      if (String(biryaniType).toUpperCase() === 'MUTTON') {
+        mQty = legacyQty;
+      } else {
+        cQty = legacyQty;
+      }
     }
 
+    const qty = cQty + mQty;
+    const validBiryaniType =
+      cQty > 0 && mQty > 0 ? 'BOTH' : mQty > 0 ? 'MUTTON' : 'CHICKEN';
     const validPayment = ['UPI', 'CARD', 'COD'].includes(paymentMethod)
       ? paymentMethod
       : 'UPI';
-
-    const validBiryaniType = ['CHICKEN', 'MUTTON'].includes(
-      String(biryaniType).toUpperCase()
-    )
-      ? String(biryaniType).toUpperCase()
-      : 'CHICKEN';
 
     const result = await prisma.$transaction(async (tx) => {
       const config = await tx.campaignConfig.findUnique({
         where: { id: 'christmas-2026' },
       });
       const maxBuckets = config?.maxBuckets ?? 1000;
-      const unitPrice = getBucketPrice(validBiryaniType);
+      const unitPrice =
+        validBiryaniType === 'BOTH'
+          ? Math.round(
+              (cQty * BIRYANI_PRICES.CHICKEN + mQty * BIRYANI_PRICES.MUTTON) / qty
+            )
+          : getBucketPrice(validBiryaniType);
+      const totalAmount =
+        cQty * BIRYANI_PRICES.CHICKEN + mQty * BIRYANI_PRICES.MUTTON;
 
       const activeAgg = await tx.order.aggregate({
         where: {
@@ -144,9 +169,11 @@ export async function POST(req: NextRequest) {
           pincode: pincode ? String(pincode).trim() : '',
           areaCode,
           biryaniType: validBiryaniType,
+          chickenQuantity: cQty,
+          muttonQuantity: mQty,
           quantity: qty,
           unitPrice,
-          totalAmount: qty * unitPrice,
+          totalAmount,
           paymentMethod: validPayment,
           paymentStatus: requiresApproval
             ? 'PENDING'

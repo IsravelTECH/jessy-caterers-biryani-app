@@ -1,5 +1,5 @@
 import { formatIndianPhone } from './phone';
-import { getBucketPrice } from './pricing';
+import { getOrderBreakdown } from './pricing';
 
 const HUB_NAMES: Record<string, string> = {
   A: 'Thirunindravur',
@@ -39,8 +39,9 @@ export function exportOrdersToExcel(orders: any[], filenamePrefix: string) {
     'Phone',
     'Email',
     'Biryani Type',
-    'Quantity',
-    'Unit Price (INR)',
+    'Chicken Qty',
+    'Mutton Qty',
+    'Total Buckets',
     'Total Amount (INR)',
     'Breakdown',
     'Payment Method',
@@ -50,20 +51,19 @@ export function exportOrdersToExcel(orders: any[], filenamePrefix: string) {
   ];
 
   const rows = orders.map((o) => {
-    const unit = o.unitPrice || getBucketPrice(o.biryaniType);
-    const total = o.totalAmount || o.quantity * unit;
-    const biryani = String(o.biryaniType || 'CHICKEN').toUpperCase();
+    const b = getOrderBreakdown(o);
     return [
       o.orderCode,
       HUB_NAMES[o.areaCode] || o.areaCode,
       o.customerName,
       formatIndianPhone(o.customerPhone),
       o.customerEmail || '',
-      biryani,
-      o.quantity,
-      unit,
-      total,
-      `${o.quantity} * ${unit} = ${total}`,
+      b.biryaniType,
+      b.chickenQty,
+      b.muttonQty,
+      b.totalQty,
+      b.totalAmount,
+      b.formulaText,
       o.paymentMethod,
       o.paymentStatus,
       formatFulfillment(o.status),
@@ -93,17 +93,14 @@ export function exportOrdersToPdf(orders: any[], reportTitle: string) {
     return;
   }
 
-  const totalBuckets = orders.reduce((sum, o) => sum + (Number(o.quantity) || 0), 0);
-  const totalAmount = orders.reduce((sum, o) => {
-    const unit = o.unitPrice || getBucketPrice(o.biryaniType);
-    return sum + (Number(o.totalAmount) || (Number(o.quantity) || 0) * unit);
-  }, 0);
+  const totalBuckets = orders.reduce((sum, o) => sum + getOrderBreakdown(o).totalQty, 0);
+  const totalChicken = orders.reduce((sum, o) => sum + getOrderBreakdown(o).chickenQty, 0);
+  const totalMutton = orders.reduce((sum, o) => sum + getOrderBreakdown(o).muttonQty, 0);
+  const totalAmount = orders.reduce((sum, o) => sum + getOrderBreakdown(o).totalAmount, 0);
 
   const tableRows = orders
     .map((o) => {
-      const unit = o.unitPrice || getBucketPrice(o.biryaniType);
-      const total = o.totalAmount || o.quantity * unit;
-      const biryani = String(o.biryaniType || 'CHICKEN').toUpperCase();
+      const b = getOrderBreakdown(o);
       return `
         <tr>
           <td><strong>${escapeHtml(String(o.orderCode || ''))}</strong></td>
@@ -113,8 +110,8 @@ export function exportOrdersToPdf(orders: any[], reportTitle: string) {
             <span class="sub">${escapeHtml(formatIndianPhone(o.customerPhone))}</span>
           </td>
           <td>
-            <strong>${o.quantity} × ₹${unit.toLocaleString('en-IN')} = ₹${total.toLocaleString('en-IN')}</strong><br />
-            <span class="sub">${escapeHtml(biryani)}</span>
+            <strong>${escapeHtml(b.formulaText)}</strong><br />
+            <span class="sub">${escapeHtml(b.label)}</span>
           </td>
           <td>${escapeHtml(String(o.paymentMethod || ''))} • <strong>${escapeHtml(String(o.paymentStatus || ''))}</strong></td>
           <td>${escapeHtml(formatFulfillment(String(o.status || '')))}</td>
@@ -148,6 +145,8 @@ export function exportOrdersToPdf(orders: any[], reportTitle: string) {
     <div class="meta">Generated on ${escapeHtml(new Date().toLocaleString('en-IN'))} • Pickup Only (After 25.12.2026 11:30 AM)</div>
     <div class="summary">
       <div class="box">Total Orders<strong>${orders.length}</strong></div>
+      <div class="box">Chicken Buckets<strong>${totalChicken.toLocaleString('en-IN')}</strong></div>
+      <div class="box">Mutton Buckets<strong>${totalMutton.toLocaleString('en-IN')}</strong></div>
       <div class="box">Total Buckets<strong>${totalBuckets.toLocaleString('en-IN')}</strong></div>
       <div class="box">Total Amount<strong>₹${totalAmount.toLocaleString('en-IN')}</strong></div>
     </div>

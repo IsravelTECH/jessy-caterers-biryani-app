@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
-import { getBucketPrice } from '@/lib/pricing';
+import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
 
 export async function POST(req: NextRequest) {
   try {
@@ -17,14 +17,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { quantity, biryaniType } = await req.json();
-    const qty = Number(quantity);
-    if (!Number.isInteger(qty) || qty < 1) {
-      return NextResponse.json({ error: 'Invalid bucket quantity' }, { status: 400 });
+    const { quantity, biryaniType, chickenQuantity, muttonQuantity } = await req.json();
+    const hasSplit = chickenQuantity !== undefined || muttonQuantity !== undefined;
+    let qty = 0;
+    let totalRupees = 0;
+
+    if (hasSplit) {
+      const cQty = Math.max(0, Number(chickenQuantity) || 0);
+      const mQty = Math.max(0, Number(muttonQuantity) || 0);
+      if (!Number.isInteger(cQty) || !Number.isInteger(mQty) || cQty + mQty < 1) {
+        return NextResponse.json({ error: 'Invalid bucket quantity' }, { status: 400 });
+      }
+      qty = cQty + mQty;
+      totalRupees = cQty * BIRYANI_PRICES.CHICKEN + mQty * BIRYANI_PRICES.MUTTON;
+    } else {
+      qty = Number(quantity);
+      if (!Number.isInteger(qty) || qty < 1) {
+        return NextResponse.json({ error: 'Invalid bucket quantity' }, { status: 400 });
+      }
+      totalRupees = qty * getBucketPrice(biryaniType);
     }
 
-    const unitPrice = getBucketPrice(biryaniType);
-    const amountInPaise = qty * unitPrice * 100;
+    const amountInPaise = totalRupees * 100;
 
     const razorpay = new Razorpay({
       key_id: keyId,

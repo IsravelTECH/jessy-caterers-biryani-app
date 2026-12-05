@@ -23,7 +23,7 @@ import {
   type AreaAdminInfo,
 } from '@/components/customer/AreaAdminSelector';
 import { PaymentModal } from '@/components/customer/PaymentModal';
-import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
+import { BIRYANI_PRICES } from '@/lib/pricing';
 
 import { BiryaniBucket3D } from '@/components/three/BiryaniBucket3D';
 
@@ -47,14 +47,24 @@ export default function HomePage() {
   });
   const [areaAdmins, setAreaAdmins] = useState<AreaAdminInfo[]>([]);
   const [selectedArea, setSelectedArea] = useState<'A' | 'B' | 'C' | 'OTHER'>('A');
-  const [biryaniType, setBiryaniType] = useState<'CHICKEN' | 'MUTTON'>('CHICKEN');
 
   // Form fields
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
-  const [quantity, setQuantity] = useState<number>(1);
+  const [chickenQuantity, setChickenQuantity] = useState<number>(1);
+  const [muttonQuantity, setMuttonQuantity] = useState<number>(0);
   const [formError, setFormError] = useState('');
+
+  const quantity = chickenQuantity + muttonQuantity;
+  const totalAmount =
+    chickenQuantity * BIRYANI_PRICES.CHICKEN + muttonQuantity * BIRYANI_PRICES.MUTTON;
+  const biryaniType: 'CHICKEN' | 'MUTTON' | 'BOTH' =
+    chickenQuantity > 0 && muttonQuantity > 0
+      ? 'BOTH'
+      : muttonQuantity > 0
+        ? 'MUTTON'
+        : 'CHICKEN';
 
   // Payment modal & result
   const [isPaymentOpen, setIsPaymentOpen] = useState(false);
@@ -91,7 +101,7 @@ export default function HomePage() {
       return;
     }
     if (quantity < 1) {
-      setFormError('Please select at least 1 bucket.');
+      setFormError('Please select at least 1 Chicken or Mutton bucket.');
       return;
     }
     setOrderResult(null);
@@ -104,9 +114,9 @@ export default function HomePage() {
     setCustomerName('');
     setCustomerPhone('');
     setCustomerEmail('');
-    setQuantity(1);
+    setChickenQuantity(1);
+    setMuttonQuantity(0);
     setSelectedArea('A');
-    setBiryaniType('CHICKEN');
     setFormError('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -121,6 +131,8 @@ export default function HomePage() {
         customerEmail,
         areaCode: selectedArea,
         biryaniType,
+        chickenQuantity,
+        muttonQuantity,
         quantity,
         paymentMethod,
       }),
@@ -337,111 +349,116 @@ export default function HomePage() {
                   />
                 </div>
 
-                {/* Biryani Type: Chicken or Mutton */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-amber-200/80">
-                    Biryani Preference (Chicken / Mutton) *
-                  </label>
-                  <div className="grid grid-cols-2 gap-3">
-                    {(
-                      [
-                        {
-                          id: 'CHICKEN',
-                          label: 'Chicken Biryani',
-                          tag: 'Classic Festive',
-                          price: BIRYANI_PRICES.CHICKEN,
-                        },
-                        {
-                          id: 'MUTTON',
-                          label: 'Mutton Biryani',
-                          tag: 'Royal Feast',
-                          price: BIRYANI_PRICES.MUTTON,
-                        },
-                      ] as const
-                    ).map((opt) => {
-                      const active = biryaniType === opt.id;
-                      return (
-                        <motion.button
-                          key={opt.id}
+                {/* Dual Chicken + Mutton Bucket Picker */}
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-amber-200/80">
+                      Choose Your Buckets (Chicken &amp;/or Mutton) *
+                    </label>
+                    <span className="text-[11px] text-amber-100/70">
+                      1 Bucket serves 7–8 •{' '}
+                      <strong className="text-emerald-300">
+                        Feeds ~{quantity * 7}–{quantity * 8} people
+                      </strong>
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {/* Chicken Biryani Counter */}
+                    <div
+                      className={`rounded-2xl border p-3.5 transition-all ${
+                        chickenQuantity > 0
+                          ? 'border-amber-400 bg-gradient-to-br from-[#C80815]/35 to-black/50 shadow-md'
+                          : 'border-white/15 bg-black/40'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="block text-xs font-extrabold text-white">
+                            Chicken Biryani
+                          </span>
+                          <span className="text-[10px] text-amber-200/75">
+                            Classic Festive • 16 Pcs Chicken 65
+                          </span>
+                        </div>
+                        <span className="text-sm font-extrabold text-amber-300">
+                          ₹{BIRYANI_PRICES.CHICKEN.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <button
                           type="button"
-                          whileHover={{ scale: 1.02 }}
-                          whileTap={{ scale: 0.98 }}
-                          onClick={() => setBiryaniType(opt.id)}
-                          className={`rounded-xl border px-3.5 py-2.5 text-left transition-all ${
-                            active
-                              ? 'border-amber-400 bg-gradient-to-r from-[#C80815]/55 to-amber-600/30 text-white shadow-md'
-                              : 'border-white/15 bg-black/40 text-amber-100/75 hover:border-amber-400/40'
-                          }`}
+                          onClick={() => setChickenQuantity((q) => Math.max(0, q - 1))}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20"
                         >
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="block text-xs font-extrabold">{opt.label}</span>
-                            <span className="text-xs font-extrabold text-amber-300">
-                              ₹{opt.price.toLocaleString('en-IN')}
-                            </span>
-                          </div>
-                          <span className="block text-[10px] text-amber-300/80">{opt.tag}</span>
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Unlimited Quantity Picker */}
-                <div className="rounded-2xl border border-amber-400/30 bg-black/35 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <span className="block text-xs font-bold uppercase tracking-wider text-amber-300">
-                        Number of Buckets
-                      </span>
-                      <span className="text-[11px] text-amber-100/65">
-                        1 Bucket serves 7–8 members •{' '}
-                        <strong className="text-emerald-300">
-                          Feeds ~{quantity * 7}–{quantity * 8} people
-                        </strong>
-                      </span>
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <input
+                          type="number"
+                          min={0}
+                          value={chickenQuantity}
+                          onChange={(e) =>
+                            setChickenQuantity(Math.max(0, parseInt(e.target.value || '0', 10)))
+                          }
+                          className="w-16 rounded-lg border border-amber-400/40 bg-black/60 py-1 text-center text-sm font-extrabold text-amber-300 outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setChickenQuantity((q) => q + 1)}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                        className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20"
-                      >
-                        <Minus className="h-4 w-4" />
-                      </button>
-                      <input
-                        type="number"
-                        min={1}
-                        value={quantity}
-                        onChange={(e) =>
-                          setQuantity(Math.max(1, parseInt(e.target.value || '1', 10)))
-                        }
-                        className="w-20 rounded-xl border border-amber-400/40 bg-black/60 py-1.5 text-center text-base font-extrabold text-amber-300 outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setQuantity((q) => q + 1)}
-                        className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white hover:bg-white/20"
-                      >
-                        <Plus className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
 
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {[1, 5, 10, 25, 50].map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        onClick={() => setQuantity(preset)}
-                        className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
-                          quantity === preset
-                            ? 'bg-amber-400 text-black'
-                            : 'bg-white/10 text-amber-100 hover:bg-white/20'
-                        }`}
-                      >
-                        {preset} {preset === 1 ? 'Bucket' : 'Buckets'}
-                      </button>
-                    ))}
+                    {/* Mutton Biryani Counter */}
+                    <div
+                      className={`rounded-2xl border p-3.5 transition-all ${
+                        muttonQuantity > 0
+                          ? 'border-amber-400 bg-gradient-to-br from-[#C80815]/35 to-black/50 shadow-md'
+                          : 'border-white/15 bg-black/40'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <span className="block text-xs font-extrabold text-white">
+                            Mutton Biryani
+                          </span>
+                          <span className="text-[10px] text-amber-200/75">
+                            Royal Feast • 16 Pcs Chicken 65
+                          </span>
+                        </div>
+                        <span className="text-sm font-extrabold text-amber-300">
+                          ₹{BIRYANI_PRICES.MUTTON.toLocaleString('en-IN')}
+                        </span>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setMuttonQuantity((q) => Math.max(0, q - 1))}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <input
+                          type="number"
+                          min={0}
+                          value={muttonQuantity}
+                          onChange={(e) =>
+                            setMuttonQuantity(Math.max(0, parseInt(e.target.value || '0', 10)))
+                          }
+                          className="w-16 rounded-lg border border-amber-400/40 bg-black/60 py-1 text-center text-sm font-extrabold text-amber-300 outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setMuttonQuantity((q) => q + 1)}
+                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-white hover:bg-white/20"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -461,12 +478,21 @@ export default function HomePage() {
 
                 {/* Order Total & Submit */}
                 <div className="rounded-2xl border border-amber-400/35 bg-gradient-to-r from-[#2b0b0e] to-[#1a0809] p-5">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-amber-100/75">
-                      {quantity} × ₹{getBucketPrice(biryaniType).toLocaleString('en-IN')} ({biryaniType === 'MUTTON' ? 'Mutton' : 'Chicken'})
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                    <span className="text-amber-100/80">
+                      {[
+                        chickenQuantity > 0
+                          ? `${chickenQuantity} × ₹${BIRYANI_PRICES.CHICKEN.toLocaleString('en-IN')} (Chicken)`
+                          : null,
+                        muttonQuantity > 0
+                          ? `${muttonQuantity} × ₹${BIRYANI_PRICES.MUTTON.toLocaleString('en-IN')} (Mutton)`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' + ') || '0 Buckets'}
                     </span>
                     <span className="font-serif text-2xl font-extrabold text-amber-300">
-                      ₹{(quantity * getBucketPrice(biryaniType)).toLocaleString('en-IN')}
+                      ₹{totalAmount.toLocaleString('en-IN')}
                     </span>
                   </div>
 
@@ -493,7 +519,10 @@ export default function HomePage() {
         onClose={() => setIsPaymentOpen(false)}
         onReturnHome={handleReturnHome}
         quantity={quantity}
-        unitPrice={getBucketPrice(biryaniType)}
+        chickenQuantity={chickenQuantity}
+        muttonQuantity={muttonQuantity}
+        totalAmount={totalAmount}
+        unitPrice={quantity > 0 ? Math.round(totalAmount / quantity) : BIRYANI_PRICES.CHICKEN}
         isOverflow={isOverflow}
         isOtherLocation={selectedArea === 'OTHER'}
         customer={{

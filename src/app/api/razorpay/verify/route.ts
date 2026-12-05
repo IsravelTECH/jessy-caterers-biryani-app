@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { sendOrderConfirmationEmail } from '@/lib/email';
-import { getBucketPrice } from '@/lib/pricing';
+import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,6 +23,8 @@ export async function POST(req: NextRequest) {
       pincode,
       areaCode,
       biryaniType,
+      chickenQuantity,
+      muttonQuantity,
       quantity,
     } = body;
 
@@ -46,19 +48,34 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const qty = Number(quantity);
-    const validBiryaniType = ['CHICKEN', 'MUTTON'].includes(
-      String(biryaniType).toUpperCase()
-    )
-      ? String(biryaniType).toUpperCase()
-      : 'CHICKEN';
+    const hasSplit = chickenQuantity !== undefined || muttonQuantity !== undefined;
+    const cQty = hasSplit
+      ? Math.max(0, Number(chickenQuantity) || 0)
+      : String(biryaniType).toUpperCase() === 'MUTTON'
+        ? 0
+        : Number(quantity) || 1;
+    const mQty = hasSplit
+      ? Math.max(0, Number(muttonQuantity) || 0)
+      : String(biryaniType).toUpperCase() === 'MUTTON'
+        ? Number(quantity) || 1
+        : 0;
+    const qty = cQty + mQty;
+    const validBiryaniType =
+      cQty > 0 && mQty > 0 ? 'BOTH' : mQty > 0 ? 'MUTTON' : 'CHICKEN';
 
     const result = await prisma.$transaction(async (tx) => {
       const config = await tx.campaignConfig.findUnique({
         where: { id: 'christmas-2026' },
       });
       const maxBuckets = config?.maxBuckets ?? 1000;
-      const unitPrice = getBucketPrice(validBiryaniType);
+      const unitPrice =
+        validBiryaniType === 'BOTH'
+          ? Math.round(
+              (cQty * BIRYANI_PRICES.CHICKEN + mQty * BIRYANI_PRICES.MUTTON) / qty
+            )
+          : getBucketPrice(validBiryaniType);
+      const totalAmount =
+        cQty * BIRYANI_PRICES.CHICKEN + mQty * BIRYANI_PRICES.MUTTON;
 
       const activeAgg = await tx.order.aggregate({
         where: {
@@ -89,9 +106,11 @@ export async function POST(req: NextRequest) {
           pincode: pincode ? String(pincode).trim() : '',
           areaCode,
           biryaniType: validBiryaniType,
+          chickenQuantity: cQty,
+          muttonQuantity: mQty,
           quantity: qty,
           unitPrice,
-          totalAmount: qty * unitPrice,
+          totalAmount,
           paymentMethod: 'RAZORPAY',
           paymentStatus: 'PAID',
           razorpayOrderId: razorpay_order_id,

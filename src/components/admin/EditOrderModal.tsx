@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Save, X, Loader2 } from 'lucide-react';
-import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
+import { BIRYANI_PRICES, getOrderBreakdown } from '@/lib/pricing';
 
 interface EditOrderModalProps {
   order: any;
@@ -17,15 +17,14 @@ export function EditOrderModal({
   onClose,
   onSaved,
 }: EditOrderModalProps) {
+  const initial = getOrderBreakdown(order);
   const [customerName, setCustomerName] = useState(order.customerName || '');
   const [customerPhone, setCustomerPhone] = useState(
     String(order.customerPhone || '').replace(/\D/g, '').slice(-10)
   );
   const [customerEmail, setCustomerEmail] = useState(order.customerEmail || '');
-  const [biryaniType, setBiryaniType] = useState<'CHICKEN' | 'MUTTON'>(
-    String(order.biryaniType || 'CHICKEN').toUpperCase() === 'MUTTON' ? 'MUTTON' : 'CHICKEN'
-  );
-  const [quantity, setQuantity] = useState<number>(order.quantity || 1);
+  const [chickenQuantity, setChickenQuantity] = useState<number>(initial.chickenQty);
+  const [muttonQuantity, setMuttonQuantity] = useState<number>(initial.muttonQty);
   const [areaCode, setAreaCode] = useState<string>(order.areaCode || 'A');
   const [paymentMethod, setPaymentMethod] = useState<string>(order.paymentMethod || 'COD');
   const [paymentStatus, setPaymentStatus] = useState<string>(order.paymentStatus || 'PENDING');
@@ -35,8 +34,9 @@ export function EditOrderModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const unitPrice = getBucketPrice(biryaniType);
-  const previewTotal = quantity * unitPrice;
+  const totalQty = chickenQuantity + muttonQuantity;
+  const previewTotal =
+    chickenQuantity * BIRYANI_PRICES.CHICKEN + muttonQuantity * BIRYANI_PRICES.MUTTON;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,8 +49,8 @@ export function EditOrderModal({
       setError('Phone number must be exactly 10 digits.');
       return;
     }
-    if (quantity < 1) {
-      setError('Quantity must be at least 1.');
+    if (totalQty < 1) {
+      setError('Total buckets (Chicken + Mutton) must be at least 1.');
       return;
     }
 
@@ -63,8 +63,8 @@ export function EditOrderModal({
           customerName,
           customerPhone,
           customerEmail,
-          biryaniType,
-          quantity,
+          chickenQuantity,
+          muttonQuantity,
           ...(isSuperAdmin ? { areaCode } : {}),
           paymentMethod,
           paymentStatus,
@@ -160,32 +160,28 @@ export function EditOrderModal({
 
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase text-amber-200/80">
-              Biryani Type
+              Chicken Qty (₹{BIRYANI_PRICES.CHICKEN.toLocaleString('en-IN')})
             </label>
-            <select
-              value={biryaniType}
-              onChange={(e) => setBiryaniType(e.target.value as 'CHICKEN' | 'MUTTON')}
+            <input
+              type="number"
+              min={0}
+              required
+              value={chickenQuantity}
+              onChange={(e) => setChickenQuantity(Math.max(0, Number(e.target.value) || 0))}
               className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400"
-            >
-              <option value="CHICKEN">
-                Chicken (₹{BIRYANI_PRICES.CHICKEN.toLocaleString('en-IN')})
-              </option>
-              <option value="MUTTON">
-                Mutton (₹{BIRYANI_PRICES.MUTTON.toLocaleString('en-IN')})
-              </option>
-            </select>
+            />
           </div>
 
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase text-amber-200/80">
-              Quantity (Buckets)
+              Mutton Qty (₹{BIRYANI_PRICES.MUTTON.toLocaleString('en-IN')})
             </label>
             <input
               type="number"
-              min={1}
+              min={0}
               required
-              value={quantity}
-              onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
+              value={muttonQuantity}
+              onChange={(e) => setMuttonQuantity(Math.max(0, Number(e.target.value) || 0))}
               className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400"
             />
           </div>
