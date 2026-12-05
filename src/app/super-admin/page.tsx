@@ -18,9 +18,13 @@ import {
   Search,
   Pencil,
   Trash2,
+  FileSpreadsheet,
+  FileText,
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
 import { formatIndianPhone } from '@/lib/phone';
+import { getBucketPrice } from '@/lib/pricing';
+import { exportOrdersToExcel, exportOrdersToPdf } from '@/lib/exportOrders';
 import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
 import { EditOrderModal } from '@/components/admin/EditOrderModal';
 
@@ -503,6 +507,26 @@ export default function SuperAdminDashboard() {
                 <option value="CONFIRMED">Confirmed</option>
                 <option value="OUT_FOR_DELIVERY">Ready to Pickup</option>
               </select>
+
+              <button
+                type="button"
+                onClick={() =>
+                  exportOrdersToExcel(filteredOrders, 'jessy-caterers-all-orders')
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" /> Excel
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  exportOrdersToPdf(filteredOrders, 'All Hubs Christmas Biryani Orders')
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/35 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+              >
+                <FileText className="h-3.5 w-3.5" /> PDF
+              </button>
             </div>
           </div>
 
@@ -545,7 +569,17 @@ export default function SuperAdminDashboard() {
                         )}
                       </td>
                       <td className="px-5 py-3.5 font-extrabold">
-                        {o.quantity} ({o.biryaniType || 'CHICKEN'})
+                        <div className="whitespace-nowrap">
+                          {o.quantity} × ₹
+                          {(o.unitPrice || getBucketPrice(o.biryaniType)).toLocaleString('en-IN')}{' '}
+                          ={' '}
+                          <span className="text-amber-300">
+                            ₹{o.totalAmount.toLocaleString('en-IN')}
+                          </span>
+                        </div>
+                        <div className="text-[10px] font-semibold text-amber-200/75">
+                          {o.biryaniType || 'CHICKEN'} • Total to Pay
+                        </div>
                       </td>
                       <td className="px-5 py-3.5">
                         ₹{o.totalAmount.toLocaleString('en-IN')} ({o.paymentMethod} • {o.paymentStatus})
