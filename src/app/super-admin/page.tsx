@@ -242,11 +242,11 @@ export default function SuperAdminDashboard() {
 
           <div className="glass-card rounded-2xl p-5">
             <div className="flex items-center justify-between text-amber-300">
-              <span className="text-xs font-bold uppercase">Overflow Requests</span>
-              <AlertTriangle className="h-5 w-5" />
+              <span className="text-xs font-bold uppercase">Remaining Buckets</span>
+              <Package className="h-5 w-5" />
             </div>
             <p className="mt-2 font-serif text-2xl font-extrabold text-amber-300">
-              {overflowQueue.length} Pending
+              {(campaign?.remainingBuckets ?? 1000).toLocaleString()} Left
             </p>
           </div>
 
@@ -260,108 +260,6 @@ export default function SuperAdminDashboard() {
             </p>
           </div>
         </div>
-
-        {/* > 2,000 BUCKET OVERFLOW APPROVAL QUEUE */}
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-8 rounded-3xl border border-amber-400/45 bg-gradient-to-br from-[#2d1208]/90 to-[#160808]/95 p-6 shadow-2xl"
-        >
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <AlertTriangle className="h-5 w-5 text-amber-300" />
-              <h2 className="font-serif text-xl font-bold text-white">
-                {/* TODO: Uncomment 'Other Locations &' when OTHER option is enabled */}
-                &gt; 1,000 Bucket Overflow Approval Queue ({overflowQueue.length})
-              </h2>
-            </div>
-          </div>
-
-          {overflowQueue.length === 0 ? (
-            <p className="text-xs text-amber-100/70">
-              No pending overflow requests right now. Whenever an order crosses the 1,000-bucket cap, it will appear here for your Accept / Reject decision (and automatically email the customer).
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {overflowQueue.map((reqOrder) => {
-                const isOther = reqOrder.areaCode === 'OTHER';
-                const isBusy = decisionBusyId === reqOrder.id;
-                return (
-                  <div
-                    key={reqOrder.id}
-                    className="rounded-2xl border border-amber-400/30 bg-black/45 p-5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="text-xs font-bold text-amber-300">
-                          {reqOrder.orderCode} •{' '}
-                          {isOther ? 'Other Location' : `${HUB_NAMES[reqOrder.areaCode] || reqOrder.areaCode} Hub`}
-                        </span>
-                        <h3 className="font-serif text-lg font-bold text-white">
-                          {reqOrder.customerName} ({reqOrder.quantity} Bucket
-                          {reqOrder.quantity > 1 ? 's' : ''})
-                        </h3>
-                        <p className="text-xs text-amber-100/75">
-                          {reqOrder.customerPhone}
-                          {reqOrder.customerEmail ? ` • ${reqOrder.customerEmail}` : ''}
-                        </p>
-                        <p className="mt-1 text-xs font-medium text-amber-200/90">
-                          {reqOrder.address} ({reqOrder.pincode})
-                        </p>
-                      </div>
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                          isOther
-                            ? 'bg-sky-500/20 text-sky-300'
-                            : 'bg-amber-500/20 text-amber-300'
-                        }`}
-                      >
-                        {isOther
-                          ? 'Other Location'
-                          : `+${reqOrder.overflowBuckets} Over Cap`}
-                      </span>
-                    </div>
-
-                    <input
-                      type="text"
-                      value={notesByOrder[reqOrder.id] || ''}
-                      onChange={(e) =>
-                        setNotesByOrder((prev) => ({
-                          ...prev,
-                          [reqOrder.id]: e.target.value,
-                        }))
-                      }
-                      placeholder="Optional note / reason to include in customer email..."
-                      className="mt-3 w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-xs text-white placeholder:text-amber-100/40"
-                    />
-
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
-                      <span className="text-xs font-bold text-white">
-                        ₹{reqOrder.totalAmount.toLocaleString('en-IN')} ({reqOrder.paymentMethod})
-                      </span>
-                      <div className="flex gap-2">
-                        <button
-                          disabled={isBusy}
-                          onClick={() => handleApproval(reqOrder.id, 'ACCEPT')}
-                          className="flex items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-500 disabled:opacity-50"
-                        >
-                          <Check className="h-3.5 w-3.5" /> Accept &amp; Email
-                        </button>
-                        <button
-                          disabled={isBusy}
-                          onClick={() => handleApproval(reqOrder.id, 'REJECT')}
-                          className="flex items-center gap-1 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-red-500 disabled:opacity-50"
-                        >
-                          <X className="h-3.5 w-3.5" /> Reject &amp; Email
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </motion.section>
 
         {/* HUB MANAGEMENT */}
         <section className="mb-8">

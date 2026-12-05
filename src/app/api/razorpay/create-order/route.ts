@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
+import { prisma } from '@/lib/prisma';
 import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
 
 export async function POST(req: NextRequest) {
@@ -36,6 +37,28 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: 'Invalid bucket quantity' }, { status: 400 });
       }
       totalRupees = qty * getBucketPrice(biryaniType);
+    }
+
+    const [config, activeAgg] = await Promise.all([
+      prisma.campaignConfig.findUnique({ where: { id: 'christmas-2026' } }),
+      prisma.order.aggregate({
+        where: { status: { notIn: ['REJECTED', 'PENDING_SUPER_ADMIN_APPROVAL'] } },
+        _sum: { quantity: true },
+      }),
+    ]);
+    const maxBuckets = config?.maxBuckets ?? 1000;
+    const currentSold = activeAgg._sum.quantity ?? 0;
+    const remaining = Math.max(0, maxBuckets - currentSold);
+    if (qty > remaining) {
+      return NextResponse.json(
+        {
+          error:
+            remaining === 0
+              ? 'All 1,000 Christmas Biryani Buckets are sold out!'
+              : `Only ${remaining} bucket(s) remaining out of ${maxBuckets}.`,
+        },
+        { status: 400 }
+      );
     }
 
     const amountInPaise = totalRupees * 100;

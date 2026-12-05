@@ -52,7 +52,7 @@ export default function HomePage() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
-  const [chickenQuantity, setChickenQuantity] = useState<number>(1);
+  const [chickenQuantity, setChickenQuantity] = useState<number>(0);
   const [muttonQuantity, setMuttonQuantity] = useState<number>(0);
   const [formError, setFormError] = useState('');
 
@@ -87,11 +87,16 @@ export default function HomePage() {
     fetchConfig();
   }, [fetchConfig]);
 
-  const isOverflow = campaign.totalSoldBuckets + quantity > campaign.maxBuckets;
+  const isSoldOut = campaign.remainingBuckets <= 0;
+  const exceedsRemaining = !isSoldOut && quantity > campaign.remainingBuckets;
 
   const handleOpenPayment = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+    if (isSoldOut) {
+      setFormError('All 1,000 Christmas Biryani Buckets are sold out!');
+      return;
+    }
     if (!customerName.trim() || !customerPhone.trim() || !customerEmail.trim()) {
       setFormError('Please complete your Name, Phone Number, and Email ID.');
       return;
@@ -104,6 +109,12 @@ export default function HomePage() {
       setFormError('Please select at least 1 Chicken or Mutton bucket.');
       return;
     }
+    if (exceedsRemaining) {
+      setFormError(
+        `Only ${campaign.remainingBuckets} bucket(s) remaining out of ${campaign.maxBuckets}.`
+      );
+      return;
+    }
     setOrderResult(null);
     setIsPaymentOpen(true);
   };
@@ -114,7 +125,7 @@ export default function HomePage() {
     setCustomerName('');
     setCustomerPhone('');
     setCustomerEmail('');
-    setChickenQuantity(1);
+    setChickenQuantity(0);
     setMuttonQuantity(0);
     setSelectedArea('A');
     setFormError('');
@@ -498,14 +509,13 @@ export default function HomePage() {
 
                   <button
                     type="submit"
-                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#C80815] via-[#E11D48] to-amber-600 px-6 py-4 text-sm font-extrabold text-white shadow-xl shadow-red-950/60 transition hover:scale-[1.01] hover:brightness-110"
+                    disabled={isSoldOut}
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#C80815] via-[#E11D48] to-amber-600 px-6 py-4 text-sm font-extrabold text-white shadow-xl shadow-red-950/60 transition hover:scale-[1.01] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <ShoppingBag className="h-4 w-4" />
-                    {selectedArea === 'OTHER'
-                      ? 'Request Super Admin Approval'
-                      : isOverflow
-                        ? 'Proceed & Request Super Admin Approval'
-                        : 'Proceed to Payment'}
+                    {isSoldOut
+                      ? 'Sold Out — 1,000 / 1,000 Buckets Booked'
+                      : 'Proceed to Payment'}
                   </button>
                 </div>
               </div>
@@ -523,7 +533,7 @@ export default function HomePage() {
         muttonQuantity={muttonQuantity}
         totalAmount={totalAmount}
         unitPrice={quantity > 0 ? Math.round(totalAmount / quantity) : BIRYANI_PRICES.CHICKEN}
-        isOverflow={isOverflow}
+        isOverflow={false}
         isOtherLocation={selectedArea === 'OTHER'}
         customer={{
           customerName,

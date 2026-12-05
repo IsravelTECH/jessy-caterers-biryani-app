@@ -148,14 +148,16 @@ export async function POST(req: NextRequest) {
       });
 
       const currentSold = activeAgg._sum.quantity ?? 0;
-      const projectedTotal = currentSold + qty;
-      const crossesCap = projectedTotal > maxBuckets;
-      const isOtherLocation = areaCode === 'OTHER';
-      const requiresApproval = crossesCap || isOtherLocation;
-      const overflowBuckets = crossesCap
-        ? Math.min(qty, projectedTotal - maxBuckets)
-        : 0;
+      const remaining = Math.max(0, maxBuckets - currentSold);
+      if (qty > remaining) {
+        throw new Error(
+          remaining === 0
+            ? 'All 1,000 Christmas Biryani Buckets are sold out!'
+            : `Only ${remaining} bucket(s) remaining out of ${maxBuckets}.`
+        );
+      }
 
+      const projectedTotal = currentSold + qty;
       const count = await tx.order.count();
       const orderCode = `JC-XMAS-${1001 + count + Math.floor(Math.random() * 90)}`;
 
@@ -175,17 +177,11 @@ export async function POST(req: NextRequest) {
           unitPrice,
           totalAmount,
           paymentMethod: validPayment,
-          paymentStatus: requiresApproval
-            ? 'PENDING'
-            : validPayment === 'COD'
-              ? 'PENDING'
-              : 'PAID',
-          status: requiresApproval ? 'PENDING_SUPER_ADMIN_APPROVAL' : 'CONFIRMED',
-          isOverflowRequest: crossesCap,
-          overflowBuckets,
-          superAdminNote: isOtherLocation
-            ? 'Other location order request (Pickup Only)'
-            : null,
+          paymentStatus: validPayment === 'COD' ? 'PENDING' : 'PAID',
+          status: 'CONFIRMED',
+          isOverflowRequest: false,
+          overflowBuckets: 0,
+          superAdminNote: null,
         },
       });
 
@@ -199,9 +195,9 @@ export async function POST(req: NextRequest) {
       return {
         order,
         areaAdmin,
-        requiresSuperAdminApproval: requiresApproval,
-        isOtherLocation,
-        currentSold: requiresApproval ? currentSold : projectedTotal,
+        requiresSuperAdminApproval: false,
+        isOtherLocation: false,
+        currentSold: projectedTotal,
         maxBuckets,
       };
     });
@@ -211,6 +207,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ...result, emailSent: emailResult.sent }, { status: 201 });
   } catch (err) {
     console.error('POST /api/orders error:', err);
-    return NextResponse.json({ error: 'Failed to place order' }, { status: 500 });
+    const msg = err instanceof Error ? err.message : 'Failed to place order';
+    const isCapError = msg.includes('sold out') || msg.includes('remaining');
+    return NextResponse.json({ error: msg }, { status: isCapError ? 400 : 500 });
   }
 }

@@ -88,11 +88,6 @@ export async function POST(req: NextRequest) {
 
       const currentSold = activeAgg._sum.quantity ?? 0;
       const projectedTotal = currentSold + qty;
-      const crossesCap = projectedTotal > maxBuckets;
-      const overflowBuckets = crossesCap
-        ? Math.min(qty, projectedTotal - maxBuckets)
-        : 0;
-
       const count = await tx.order.count();
       const orderCode = `JC-XMAS-${1001 + count + Math.floor(Math.random() * 90)}`;
 
@@ -115,9 +110,9 @@ export async function POST(req: NextRequest) {
           paymentStatus: 'PAID',
           razorpayOrderId: razorpay_order_id,
           razorpayPaymentId: razorpay_payment_id,
-          status: crossesCap ? 'PENDING_SUPER_ADMIN_APPROVAL' : 'CONFIRMED',
-          isOverflowRequest: crossesCap,
-          overflowBuckets,
+          status: 'CONFIRMED',
+          isOverflowRequest: false,
+          overflowBuckets: 0,
         },
       });
 
@@ -128,8 +123,8 @@ export async function POST(req: NextRequest) {
       return {
         order,
         areaAdmin,
-        requiresSuperAdminApproval: crossesCap,
-        currentSold: crossesCap ? currentSold : projectedTotal,
+        requiresSuperAdminApproval: false,
+        currentSold: projectedTotal,
         maxBuckets,
       };
     });

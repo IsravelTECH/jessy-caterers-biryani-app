@@ -63,22 +63,24 @@ export function LiveInventoryGauge({
         />
       </div>
 
-      {/* Overflow Notice if requestedQty crosses 2000 */}
+      {/* Hard 1,000-Bucket Cap Notice */}
       {willCross && (
         <motion.div
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mt-4 flex items-start gap-3 rounded-xl border border-amber-400/45 bg-amber-500/15 p-3.5 text-xs text-amber-100"
+          className="mt-4 flex items-start gap-3 rounded-xl border border-red-400/45 bg-red-500/15 p-3.5 text-xs text-red-100"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-300" />
           <div>
-            <p className="font-bold text-amber-200">
-              {maxBuckets.toLocaleString()}-Bucket Cap Crossed — Super Admin Approval Required
+            <p className="font-bold text-red-200">
+              {remainingBuckets === 0
+                ? `Sold Out — All ${maxBuckets.toLocaleString()} Buckets Booked`
+                : `Exceeds Remaining ${remainingBuckets} Bucket(s)`}
             </p>
-            <p className="mt-0.5 text-amber-100/80">
-              Ordering <strong>{requestedQty}</strong> buckets exceeds the remaining{' '}
-              <strong>{remainingBuckets}</strong> buckets. Your order will be sent directly to the{' '}
-              <strong>Super Admin</strong> to Accept or Reject.
+            <p className="mt-0.5 text-red-100/80">
+              {remainingBuckets === 0
+                ? `Our limited ${maxBuckets.toLocaleString()}-bucket Christmas edition is completely sold out.`
+                : `You selected ${requestedQty} buckets, but only ${remainingBuckets} bucket(s) remain out of ${maxBuckets.toLocaleString()}. Please reduce your quantity.`}
             </p>
           </div>
         </motion.div>
