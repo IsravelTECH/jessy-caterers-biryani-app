@@ -56,6 +56,11 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const session = await getSession();
+    const isAdminUser = Boolean(
+      session && ['ADMIN', 'SUPER_ADMIN'].includes(session.role)
+    );
+
     const body = await req.json();
     const {
       customerName,
@@ -69,16 +74,30 @@ export async function POST(req: NextRequest) {
       muttonQuantity,
       quantity,
       paymentMethod,
+      paymentStatus: requestedPaymentStatus,
+      status: requestedStatus,
     } = body;
 
-    if (!customerName || !customerPhone || !customerEmail || !areaCode) {
+    const effectiveAreaCode =
+      session?.role === 'ADMIN' && session.areaCode ? session.areaCode : areaCode;
+
+    if (
+      !customerName ||
+      !customerPhone ||
+      (!isAdminUser && !customerEmail) ||
+      !effectiveAreaCode
+    ) {
       return NextResponse.json(
-        { error: 'Please fill in Name, Phone, Email ID, and Location.' },
+        {
+          error: isAdminUser
+            ? 'Please fill in Customer Name, Phone Number, and Hub.'
+            : 'Please fill in Name, Phone, Email ID, and Location.',
+        },
         { status: 400 }
       );
     }
 
-    if (!['A', 'B', 'C', 'OTHER'].includes(areaCode)) {
+    if (!['A', 'B', 'C', 'OTHER'].includes(effectiveAreaCode)) {
       return NextResponse.json({ error: 'Invalid location selection.' }, { status: 400 });
     }
 
@@ -120,9 +139,21 @@ export async function POST(req: NextRequest) {
     const qty = cQty + mQty;
     const validBiryaniType =
       cQty > 0 && mQty > 0 ? 'BOTH' : mQty > 0 ? 'MUTTON' : 'CHICKEN';
-    const validPayment = ['UPI', 'CARD', 'COD'].includes(paymentMethod)
+    const validPayment = ['UPI', 'CARD', 'COD', 'RAZORPAY'].includes(paymentMethod)
       ? paymentMethod
       : 'UPI';
+
+    const resolvedPaymentStatus =
+      isAdminUser && ['PAID', 'PENDING'].includes(requestedPaymentStatus)
+        ? requestedPaymentStatus
+        : validPayment === 'COD'
+          ? 'PENDING'
+          : 'PAID';
+
+    const resolvedStatus =
+      isAdminUser && ['CONFIRMED', 'OUT_FOR_DELIVERY'].includes(requestedStatus)
+        ? requestedStatus
+        : 'CONFIRMED';
 
     const result = await prisma.$transaction(async (tx) => {
       const config = await tx.campaignConfig.findUnique({
@@ -169,7 +200,7 @@ export async function POST(req: NextRequest) {
           customerEmail: customerEmail ? String(customerEmail).trim() : null,
           address: address ? String(address).trim() : 'Pickup Only',
           pincode: pincode ? String(pincode).trim() : '',
-          areaCode,
+          areaCode: effectiveAreaCode,
           biryaniType: validBiryaniType,
           chickenQuantity: cQty,
           muttonQuantity: mQty,
@@ -177,19 +208,19 @@ export async function POST(req: NextRequest) {
           unitPrice,
           totalAmount,
           paymentMethod: validPayment,
-          paymentStatus: validPayment === 'COD' ? 'PENDING' : 'PAID',
-          status: 'CONFIRMED',
+          paymentStatus: resolvedPaymentStatus,
+          status: resolvedStatus,
           isOverflowRequest: false,
           overflowBuckets: 0,
-          superAdminNote: null,
+          superAdminNote: isAdminUser ? 'Manual entry (WhatsApp / Phone order)' : null,
         },
       });
 
       const areaAdmin =
-        areaCode === 'OTHER'
+        effectiveAreaCode === 'OTHER'
           ? null
           : await tx.areaAdmin.findUnique({
-              where: { areaCode },
+              where: { areaCode: effectiveAreaCode },
             });
 
       return {

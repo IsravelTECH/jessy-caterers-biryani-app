@@ -17,6 +17,7 @@ import {
   Pencil,
   FileSpreadsheet,
   FileText,
+  PlusCircle,
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
 import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
@@ -24,6 +25,7 @@ import { formatIndianPhone } from '@/lib/phone';
 import { getOrderBreakdown } from '@/lib/pricing';
 import { exportOrdersToExcel, exportOrdersToPdf } from '@/lib/exportOrders';
 import { EditOrderModal } from '@/components/admin/EditOrderModal';
+import { AddManualOrderModal } from '@/components/admin/AddManualOrderModal';
 
 const HUB_NAMES: Record<string, string> = {
   A: 'Thirunindravur',
@@ -38,6 +40,7 @@ export default function AreaAdminDashboard() {
   const [areaProfile, setAreaProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [editingOrder, setEditingOrder] = useState<any>(null);
+  const [isAddOrderOpen, setIsAddOrderOpen] = useState(false);
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -176,7 +179,13 @@ export default function AreaAdminDashboard() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              onClick={() => setIsAddOrderOpen(true)}
+              className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#C80815] to-amber-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg hover:brightness-110"
+            >
+              <PlusCircle className="h-3.5 w-3.5" /> Add Manual Order
+            </button>
             <button
               onClick={loadData}
               className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-bold text-amber-100 hover:bg-white/10"
@@ -456,6 +465,15 @@ export default function AreaAdminDashboard() {
           isSuperAdmin={false}
           onClose={() => setEditingOrder(null)}
           onSaved={loadData}
+        />
+      )}
+
+      {isAddOrderOpen && (
+        <AddManualOrderModal
+          isSuperAdmin={false}
+          defaultAreaCode={user?.areaCode || 'A'}
+          onClose={() => setIsAddOrderOpen(false)}
+          onCreated={loadData}
         />
       )}
     </div>

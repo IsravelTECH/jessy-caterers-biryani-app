@@ -82,7 +82,7 @@ async function main() {
     },
     {
       username: 'jc_thirunindravur',
-      passwordHash: await bcrypt.hash('JC@Thirunin#2026', 10),
+      passwordHash: await bcrypt.hash('JC@#2026', 10),
       role: 'ADMIN',
       areaCode: 'A',
       displayName: 'Thirunindravur Hub Admin',

@@ -20,6 +20,7 @@ import {
   Trash2,
   FileSpreadsheet,
   FileText,
+  PlusCircle,
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
 import { formatIndianPhone } from '@/lib/phone';
@@ -27,6 +28,7 @@ import { getOrderBreakdown } from '@/lib/pricing';
 import { exportOrdersToExcel, exportOrdersToPdf } from '@/lib/exportOrders';
 import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
 import { EditOrderModal } from '@/components/admin/EditOrderModal';
+import { AddManualOrderModal } from '@/components/admin/AddManualOrderModal';
 
 const HUB_NAMES: Record<string, string> = {
   A: 'Thirunindravur',
@@ -49,6 +51,7 @@ export default function SuperAdminDashboard() {
   const [editingAdmin, setEditingAdmin] = useState<any>(null);
   const [savingAdmin, setSavingAdmin] = useState(false);
   const [editingOrder, setEditingOrder] = useState<any>(null);
+  const [isAddOrderOpen, setIsAddOrderOpen] = useState(false);
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
   const [notesByOrder, setNotesByOrder] = useState<Record<string, string>>({});
   const [decisionBusyId, setDecisionBusyId] = useState<string | null>(null);
@@ -198,7 +201,13 @@ export default function SuperAdminDashboard() {
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              onClick={() => setIsAddOrderOpen(true)}
+              className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#C80815] to-amber-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg hover:brightness-110"
+            >
+              <PlusCircle className="h-3.5 w-3.5" /> Add Manual Order
+            </button>
             <button
               onClick={loadAll}
               className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-bold text-amber-100 hover:bg-white/10"
@@ -541,6 +550,14 @@ export default function SuperAdminDashboard() {
           isSuperAdmin
           onClose={() => setEditingOrder(null)}
           onSaved={loadAll}
+        />
+      )}
+
+      {isAddOrderOpen && (
+        <AddManualOrderModal
+          isSuperAdmin
+          onClose={() => setIsAddOrderOpen(false)}
+          onCreated={loadAll}
         />
       )}
     </div>
