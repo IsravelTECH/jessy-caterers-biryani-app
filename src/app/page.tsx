@@ -9,6 +9,7 @@ import {
   ShoppingBag,
   ArrowDown,
   AlertCircle,
+  Flame,
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
 import { FestiveParticles } from '@/components/three/FestiveParticles';
@@ -17,7 +18,8 @@ import { ChristmasBannerBackdrop } from '@/components/customer/ChristmasBannerBa
 import { FullPageChristmasDecor } from '@/components/customer/FullPageChristmasDecor';
 import { ChristmasGiftBoxSurprise } from '@/components/customer/ChristmasGiftBoxSurprise';
 import { BucketContentsShowcase } from '@/components/customer/BucketContentsShowcase';
-import { LiveInventoryGauge } from '@/components/customer/LiveInventoryGauge';
+// TODO: Uncomment LiveInventoryGauge import when ready to show Christmas Limited Edition Cap
+// import { LiveInventoryGauge } from '@/components/customer/LiveInventoryGauge';
 import {
   AreaAdminSelector,
   type AreaAdminInfo,
@@ -252,6 +254,12 @@ export default function HomePage() {
                 <ArrowDown className="h-4 w-4 shrink-0 transition-transform group-hover:translate-y-1" />
               </a>
 
+              <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/45 bg-black/55 px-4 py-3 text-xs font-extrabold text-amber-300 backdrop-blur-md sm:px-5 sm:text-sm">
+                <Flame className="h-4 w-4 shrink-0 text-[#ff4d5a]" />
+                <span>Limited to 1,000 Buckets Only — Order Quickly!</span>
+              </div>
+
+              {/* TODO: Uncomment Live Remaining box when ready
               <div className="flex items-center justify-between rounded-2xl border border-amber-400/35 bg-black/55 px-5 py-3 backdrop-blur-md sm:block">
                 <span className="block text-[10px] font-semibold uppercase tracking-wider text-amber-300/90">
                   Live Remaining
@@ -261,6 +269,7 @@ export default function HomePage() {
                   {campaign.maxBuckets.toLocaleString()}
                 </span>
               </div>
+              */}
             </div>
           </motion.div>
         </div>
@@ -281,15 +290,20 @@ export default function HomePage() {
           <h2 className="mt-2 font-serif text-3xl font-bold text-white sm:text-4xl">
             Reserve Your Christmas Buckets
           </h2>
+          <p className="mt-2 text-xs font-bold uppercase tracking-wider text-amber-300 sm:text-sm">
+            1,000 Buckets Only — Order Quickly Before They Sell Out!
+          </p>
         </div>
 
         <div className="space-y-6">
+          {/* TODO: Uncomment Christmas Limited Edition Cap gauge when ready
           <LiveInventoryGauge
             maxBuckets={campaign.maxBuckets}
             totalSoldBuckets={campaign.totalSoldBuckets}
             remainingBuckets={campaign.remainingBuckets}
             requestedQty={quantity}
           />
+          */}
 
           <motion.form
             onSubmit={handleOpenPayment}
