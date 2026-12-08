@@ -495,7 +495,20 @@ export default function SuperAdminDashboard() {
                         </div>
                       </td>
                       <td className="px-5 py-3.5">
-                        ₹{o.totalAmount.toLocaleString('en-IN')} ({o.paymentMethod} • {o.paymentStatus})
+                        <div className="mb-1 font-bold text-white">
+                          ₹{o.totalAmount.toLocaleString('en-IN')}
+                        </div>
+                        <span
+                          className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                            o.paymentStatus === 'PAID'
+                              ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-300'
+                              : o.paymentStatus === 'REFUNDED'
+                                ? 'border-red-400/40 bg-red-500/20 text-red-300'
+                                : 'border-amber-400/40 bg-amber-500/20 text-amber-300'
+                          }`}
+                        >
+                          {o.paymentMethod} • {o.paymentStatus}
+                        </span>
                       </td>
                       <td className="px-5 py-3.5 font-semibold">{fulfillmentLabel}</td>
                       <td className="px-5 py-3.5">
