@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
-import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
+import {
+  BIRYANI_PRICES,
+  EXTRA_CHICKEN_65_PRICE_PER_KG,
+  getBucketPrice,
+} from '@/lib/pricing';
 
 const ALLOWED_FULFILLMENT_STATUSES = [
   'CONFIRMED',
@@ -32,6 +36,7 @@ export async function PATCH(
       biryaniType,
       chickenQuantity,
       muttonQuantity,
+      extraChicken65Kg,
       quantity,
       areaCode,
     } = body;
@@ -79,27 +84,53 @@ export async function PATCH(
       data.customerEmail = customerEmail ? String(customerEmail).trim() : null;
     }
 
-    const hasSplit = chickenQuantity !== undefined || muttonQuantity !== undefined;
+    const hasSplit =
+      chickenQuantity !== undefined ||
+      muttonQuantity !== undefined ||
+      extraChicken65Kg !== undefined;
     if (hasSplit) {
-      const cQty = Math.max(0, Number(chickenQuantity) || 0);
-      const mQty = Math.max(0, Number(muttonQuantity) || 0);
-      if (!Number.isInteger(cQty) || !Number.isInteger(mQty) || cQty + mQty < 1) {
+      const cQty =
+        chickenQuantity !== undefined
+          ? Math.max(0, Number(chickenQuantity) || 0)
+          : existing.chickenQuantity;
+      const mQty =
+        muttonQuantity !== undefined
+          ? Math.max(0, Number(muttonQuantity) || 0)
+          : existing.muttonQuantity;
+      const nextExtra65 =
+        extraChicken65Kg !== undefined
+          ? Math.max(0, Number(extraChicken65Kg) || 0)
+          : existing.extraChicken65Kg ?? 0;
+
+      if (
+        !Number.isInteger(cQty) ||
+        !Number.isInteger(mQty) ||
+        (cQty + mQty < 1 && nextExtra65 <= 0)
+      ) {
         return NextResponse.json(
-          { error: 'Please select at least 1 Chicken or Mutton bucket.' },
+          { error: 'Please select at least 1 bucket or additional Chicken 65 kg.' },
           { status: 400 }
         );
       }
       const nextQty = cQty + mQty;
       const nextType = cQty > 0 && mQty > 0 ? 'BOTH' : mQty > 0 ? 'MUTTON' : 'CHICKEN';
-      const nextTotal = cQty * BIRYANI_PRICES.CHICKEN + mQty * BIRYANI_PRICES.MUTTON;
+      const nextTotal =
+        cQty * BIRYANI_PRICES.CHICKEN +
+        mQty * BIRYANI_PRICES.MUTTON +
+        Math.round(nextExtra65 * EXTRA_CHICKEN_65_PRICE_PER_KG);
       data.chickenQuantity = cQty;
       data.muttonQuantity = mQty;
+      data.extraChicken65Kg = nextExtra65;
       data.quantity = nextQty;
       data.biryaniType = nextType;
       data.unitPrice =
-        nextType === 'BOTH'
-          ? Math.round(nextTotal / nextQty)
-          : getBucketPrice(nextType);
+        nextQty > 0
+          ? nextType === 'BOTH'
+            ? Math.round(
+                (cQty * BIRYANI_PRICES.CHICKEN + mQty * BIRYANI_PRICES.MUTTON) / nextQty
+              )
+            : getBucketPrice(nextType)
+          : EXTRA_CHICKEN_65_PRICE_PER_KG;
       data.totalAmount = nextTotal;
     } else if (biryaniType !== undefined || quantity !== undefined) {
       const nextBiryaniType =

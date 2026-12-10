@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { sendOrderConfirmationEmail } from '@/lib/email';
-import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
+import {
+  BIRYANI_PRICES,
+  EXTRA_CHICKEN_65_PRICE_PER_KG,
+  getBucketPrice,
+} from '@/lib/pricing';
 
 export async function GET(req: NextRequest) {
   try {
@@ -72,6 +76,7 @@ export async function POST(req: NextRequest) {
       biryaniType,
       chickenQuantity,
       muttonQuantity,
+      extraChicken65Kg: requestedExtra65Kg,
       quantity,
       paymentMethod,
       paymentStatus: requestedPaymentStatus,
@@ -109,13 +114,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const extraChicken65Kg = isAdminUser
+      ? Math.max(0, Number(requestedExtra65Kg) || 0)
+      : 0;
+
     const hasSplit = chickenQuantity !== undefined || muttonQuantity !== undefined;
     let cQty = 0;
     let mQty = 0;
     if (hasSplit) {
       cQty = Math.max(0, Number(chickenQuantity) || 0);
       mQty = Math.max(0, Number(muttonQuantity) || 0);
-      if (!Number.isInteger(cQty) || !Number.isInteger(mQty) || cQty + mQty < 1) {
+      if (
+        !Number.isInteger(cQty) ||
+        !Number.isInteger(mQty) ||
+        (cQty + mQty < 1 && (!isAdminUser || extraChicken65Kg <= 0))
+      ) {
         return NextResponse.json(
           { error: 'Please select at least 1 Chicken or Mutton bucket.' },
           { status: 400 }
@@ -161,13 +174,17 @@ export async function POST(req: NextRequest) {
       });
       const maxBuckets = config?.maxBuckets ?? 1000;
       const unitPrice =
-        validBiryaniType === 'BOTH'
-          ? Math.round(
-              (cQty * BIRYANI_PRICES.CHICKEN + mQty * BIRYANI_PRICES.MUTTON) / qty
-            )
-          : getBucketPrice(validBiryaniType);
+        qty > 0
+          ? validBiryaniType === 'BOTH'
+            ? Math.round(
+                (cQty * BIRYANI_PRICES.CHICKEN + mQty * BIRYANI_PRICES.MUTTON) / qty
+              )
+            : getBucketPrice(validBiryaniType)
+          : EXTRA_CHICKEN_65_PRICE_PER_KG;
       const totalAmount =
-        cQty * BIRYANI_PRICES.CHICKEN + mQty * BIRYANI_PRICES.MUTTON;
+        cQty * BIRYANI_PRICES.CHICKEN +
+        mQty * BIRYANI_PRICES.MUTTON +
+        Math.round(extraChicken65Kg * EXTRA_CHICKEN_65_PRICE_PER_KG);
 
       const activeAgg = await tx.order.aggregate({
         where: {
@@ -204,6 +221,7 @@ export async function POST(req: NextRequest) {
           biryaniType: validBiryaniType,
           chickenQuantity: cQty,
           muttonQuantity: mQty,
+          extraChicken65Kg,
           quantity: qty,
           unitPrice,
           totalAmount,

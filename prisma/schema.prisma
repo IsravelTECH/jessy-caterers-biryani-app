@@ -48,6 +48,7 @@ model Order {
   biryaniType       String   @default("CHICKEN") // "CHICKEN" | "MUTTON" | "BOTH"
   chickenQuantity   Int      @default(0)
   muttonQuantity    Int      @default(0)
+  extraChicken65Kg  Float    @default(0)
   quantity          Int
   unitPrice         Int
   totalAmount       Int

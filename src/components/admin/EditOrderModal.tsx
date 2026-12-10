@@ -2,7 +2,11 @@
 
 import React, { useState } from 'react';
 import { Save, X, Loader2 } from 'lucide-react';
-import { BIRYANI_PRICES, getOrderBreakdown } from '@/lib/pricing';
+import {
+  BIRYANI_PRICES,
+  EXTRA_CHICKEN_65_PRICE_PER_KG,
+  getOrderBreakdown,
+} from '@/lib/pricing';
 
 interface EditOrderModalProps {
   order: any;
@@ -25,6 +29,9 @@ export function EditOrderModal({
   const [customerEmail, setCustomerEmail] = useState(order.customerEmail || '');
   const [chickenQuantity, setChickenQuantity] = useState<number>(initial.chickenQty);
   const [muttonQuantity, setMuttonQuantity] = useState<number>(initial.muttonQty);
+  const [extraChicken65Kg, setExtraChicken65Kg] = useState<number>(
+    initial.extraChicken65Kg
+  );
   const [areaCode, setAreaCode] = useState<string>(order.areaCode || 'A');
   const [paymentMethod, setPaymentMethod] = useState<string>(order.paymentMethod || 'COD');
   const [paymentStatus, setPaymentStatus] = useState<string>(order.paymentStatus || 'PENDING');
@@ -36,7 +43,9 @@ export function EditOrderModal({
 
   const totalQty = chickenQuantity + muttonQuantity;
   const previewTotal =
-    chickenQuantity * BIRYANI_PRICES.CHICKEN + muttonQuantity * BIRYANI_PRICES.MUTTON;
+    chickenQuantity * BIRYANI_PRICES.CHICKEN +
+    muttonQuantity * BIRYANI_PRICES.MUTTON +
+    Math.round(extraChicken65Kg * EXTRA_CHICKEN_65_PRICE_PER_KG);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,8 +58,8 @@ export function EditOrderModal({
       setError('Phone number must be exactly 10 digits.');
       return;
     }
-    if (totalQty < 1) {
-      setError('Total buckets (Chicken + Mutton) must be at least 1.');
+    if (totalQty < 1 && extraChicken65Kg <= 0) {
+      setError('Please enter at least 1 bucket or additional Chicken 65 kg.');
       return;
     }
 
@@ -65,6 +74,7 @@ export function EditOrderModal({
           customerEmail,
           chickenQuantity,
           muttonQuantity,
+          extraChicken65Kg,
           ...(isSuperAdmin ? { areaCode } : {}),
           paymentMethod,
           paymentStatus,
@@ -183,6 +193,22 @@ export function EditOrderModal({
               value={muttonQuantity}
               onChange={(e) => setMuttonQuantity(Math.max(0, Number(e.target.value) || 0))}
               className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-[11px] font-bold uppercase text-amber-300">
+              Additional Chicken 65 (kg only • ₹{EXTRA_CHICKEN_65_PRICE_PER_KG}/kg)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step="0.5"
+              value={extraChicken65Kg}
+              onChange={(e) =>
+                setExtraChicken65Kg(Math.max(0, Number(e.target.value) || 0))
+              }
+              className="w-full rounded-xl border border-amber-400/35 bg-black/50 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400"
             />
           </div>
 

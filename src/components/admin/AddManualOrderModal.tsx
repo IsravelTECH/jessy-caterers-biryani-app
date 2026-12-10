@@ -2,7 +2,10 @@
 
 import React, { useState } from 'react';
 import { PlusCircle, X, Loader2 } from 'lucide-react';
-import { BIRYANI_PRICES } from '@/lib/pricing';
+import {
+  BIRYANI_PRICES,
+  EXTRA_CHICKEN_65_PRICE_PER_KG,
+} from '@/lib/pricing';
 
 interface AddManualOrderModalProps {
   isSuperAdmin?: boolean;
@@ -23,6 +26,7 @@ export function AddManualOrderModal({
   const [areaCode, setAreaCode] = useState(defaultAreaCode || 'A');
   const [chickenQuantity, setChickenQuantity] = useState<number>(0);
   const [muttonQuantity, setMuttonQuantity] = useState<number>(0);
+  const [extraChicken65Kg, setExtraChicken65Kg] = useState<number>(0);
   const [paymentMethod, setPaymentMethod] = useState<'COD' | 'UPI' | 'RAZORPAY' | 'CARD'>('COD');
   const [paymentStatus, setPaymentStatus] = useState<'PENDING' | 'PAID'>('PENDING');
   const [status, setStatus] = useState<'CONFIRMED' | 'OUT_FOR_DELIVERY'>('CONFIRMED');
@@ -31,7 +35,9 @@ export function AddManualOrderModal({
 
   const totalQty = chickenQuantity + muttonQuantity;
   const totalAmount =
-    chickenQuantity * BIRYANI_PRICES.CHICKEN + muttonQuantity * BIRYANI_PRICES.MUTTON;
+    chickenQuantity * BIRYANI_PRICES.CHICKEN +
+    muttonQuantity * BIRYANI_PRICES.MUTTON +
+    Math.round(extraChicken65Kg * EXTRA_CHICKEN_65_PRICE_PER_KG);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,8 +50,8 @@ export function AddManualOrderModal({
       setError('Phone number must be exactly 10 digits.');
       return;
     }
-    if (totalQty < 1) {
-      setError('Please enter at least 1 Chicken or Mutton bucket.');
+    if (totalQty < 1 && extraChicken65Kg <= 0) {
+      setError('Please enter at least 1 bucket or additional Chicken 65 kg.');
       return;
     }
 
@@ -61,6 +67,7 @@ export function AddManualOrderModal({
           areaCode,
           chickenQuantity,
           muttonQuantity,
+          extraChicken65Kg,
           quantity: totalQty,
           paymentMethod,
           paymentStatus,
@@ -182,6 +189,23 @@ export function AddManualOrderModal({
               value={muttonQuantity}
               onChange={(e) => setMuttonQuantity(Math.max(0, Number(e.target.value) || 0))}
               className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-[11px] font-bold uppercase text-amber-300">
+              Additional Chicken 65 (kg only • ₹{EXTRA_CHICKEN_65_PRICE_PER_KG}/kg)
+            </label>
+            <input
+              type="number"
+              min={0}
+              step="0.5"
+              value={extraChicken65Kg}
+              onChange={(e) =>
+                setExtraChicken65Kg(Math.max(0, Number(e.target.value) || 0))
+              }
+              placeholder="0 kg"
+              className="w-full rounded-xl border border-amber-400/35 bg-black/50 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400"
             />
           </div>
 

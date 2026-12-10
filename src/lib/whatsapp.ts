@@ -9,6 +9,7 @@ interface WhatsAppOrderInput {
   biryaniType?: string | null;
   chickenQuantity?: number | null;
   muttonQuantity?: number | null;
+  extraChicken65Kg?: number | null;
   quantity: number;
   totalAmount: number;
   paymentMethod: string;

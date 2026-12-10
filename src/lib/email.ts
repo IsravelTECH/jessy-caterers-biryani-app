@@ -12,6 +12,7 @@ export interface OrderEmailPayload {
   biryaniType: string;
   chickenQuantity?: number;
   muttonQuantity?: number;
+  extraChicken65Kg?: number;
   quantity: number;
   unitPrice: number;
   totalAmount: number;
