@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isOrderDeadlinePassed, ORDER_DEADLINE_ISO } from '@/lib/campaign';
 
 export async function GET() {
   try {
@@ -34,6 +35,8 @@ export async function GET() {
         totalSoldBuckets,
         remainingBuckets,
         isCapReached: totalSoldBuckets >= maxBuckets,
+        isDeadlinePassed: isOrderDeadlinePassed(),
+        orderDeadlineIso: ORDER_DEADLINE_ISO,
         pendingOverflowCount: pendingOverflowAgg._count.id ?? 0,
         pendingOverflowBuckets: pendingOverflowAgg._sum.quantity ?? 0,
       },

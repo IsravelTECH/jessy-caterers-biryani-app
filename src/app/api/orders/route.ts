@@ -7,6 +7,7 @@ import {
   EXTRA_CHICKEN_65_PRICE_PER_KG,
   getBucketPrice,
 } from '@/lib/pricing';
+import { isOrderDeadlinePassed, ORDER_DEADLINE_LABEL } from '@/lib/campaign';
 
 export async function GET(req: NextRequest) {
   try {
@@ -64,6 +65,15 @@ export async function POST(req: NextRequest) {
     const isAdminUser = Boolean(
       session && ['ADMIN', 'SUPER_ADMIN'].includes(session.role)
     );
+
+    if (!isAdminUser && isOrderDeadlinePassed()) {
+      return NextResponse.json(
+        {
+          error: `Sorry, bookings closed on ${ORDER_DEADLINE_LABEL}. Thank you for your support!`,
+        },
+        { status: 400 }
+      );
+    }
 
     const body = await req.json();
     const {

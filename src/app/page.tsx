@@ -26,6 +26,7 @@ import {
 } from '@/components/customer/AreaAdminSelector';
 import { PaymentModal } from '@/components/customer/PaymentModal';
 import { BIRYANI_PRICES } from '@/lib/pricing';
+import { isOrderDeadlinePassed, ORDER_DEADLINE_LABEL } from '@/lib/campaign';
 
 import { BiryaniBucket3D } from '@/components/three/BiryaniBucket3D';
 
@@ -36,16 +37,18 @@ interface CampaignData {
   totalSoldBuckets: number;
   remainingBuckets: number;
   isCapReached: boolean;
+  isDeadlinePassed?: boolean;
 }
 
 export default function HomePage() {
   const [campaign, setCampaign] = useState<CampaignData>({
     title: 'Jessy Caterers Christmas Biryani Bucket',
     maxBuckets: 1000,
-    bucketPrice: 2999,
+    bucketPrice: 2200,
     totalSoldBuckets: 0,
     remainingBuckets: 1000,
     isCapReached: false,
+    isDeadlinePassed: false,
   });
   const [areaAdmins, setAreaAdmins] = useState<AreaAdminInfo[]>([]);
   const [selectedArea, setSelectedArea] = useState<'A' | 'B' | 'C' | 'OTHER'>('A');
@@ -89,14 +92,23 @@ export default function HomePage() {
     fetchConfig();
   }, [fetchConfig]);
 
-  const isSoldOut = campaign.remainingBuckets <= 0;
+  const isSoldOut = campaign.remainingBuckets <= 0 || campaign.isCapReached;
+  const isDeadlinePassed =
+    Boolean(campaign.isDeadlinePassed) || isOrderDeadlinePassed();
+  const isPortalClosed = isSoldOut || isDeadlinePassed;
   const exceedsRemaining = !isSoldOut && quantity > campaign.remainingBuckets;
 
   const handleOpenPayment = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
+    if (isDeadlinePassed) {
+      setFormError(
+        `Sorry, bookings closed on ${ORDER_DEADLINE_LABEL}. Thank you for your support!`
+      );
+      return;
+    }
     if (isSoldOut) {
-      setFormError('All 1,000 Christmas Biryani Buckets are sold out!');
+      setFormError('Sorry, all 1,000 Christmas Biryani Buckets are sold out!');
       return;
     }
     if (!customerName.trim() || !customerPhone.trim() || !customerEmail.trim()) {
@@ -243,16 +255,30 @@ export default function HomePage() {
             </p>
 
             <div className="mt-5 flex flex-col gap-3 sm:mt-7 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-              <a
-                href="#order-section"
-                className="group inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#C80815] via-[#E11D48] to-amber-600 px-5 py-3.5 text-xs font-extrabold text-white shadow-2xl shadow-red-950/70 transition-all hover:scale-[1.03] hover:brightness-110 sm:w-auto sm:gap-2.5 sm:px-7 sm:py-4 sm:text-sm"
-              >
-                <ShoppingBag className="h-4 w-4 shrink-0" />
-                <span>
-                  Order Now • Chicken ₹{BIRYANI_PRICES.CHICKEN.toLocaleString('en-IN')} | Mutton ₹{BIRYANI_PRICES.MUTTON.toLocaleString('en-IN')}
-                </span>
-                <ArrowDown className="h-4 w-4 shrink-0 transition-transform group-hover:translate-y-1" />
-              </a>
+              {isPortalClosed ? (
+                <a
+                  href="#order-section"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-red-400/50 bg-red-950/70 px-5 py-3.5 text-xs font-extrabold text-red-200 shadow-xl sm:w-auto sm:px-7 sm:py-4 sm:text-sm"
+                >
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>
+                    {isSoldOut
+                      ? 'Sold Out — All 1,000 Buckets Booked'
+                      : `Bookings Closed (${ORDER_DEADLINE_LABEL})`}
+                  </span>
+                </a>
+              ) : (
+                <a
+                  href="#order-section"
+                  className="group inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#C80815] via-[#E11D48] to-amber-600 px-5 py-3.5 text-xs font-extrabold text-white shadow-2xl shadow-red-950/70 transition-all hover:scale-[1.03] hover:brightness-110 sm:w-auto sm:gap-2.5 sm:px-7 sm:py-4 sm:text-sm"
+                >
+                  <ShoppingBag className="h-4 w-4 shrink-0" />
+                  <span>
+                    Order Now • Chicken ₹{BIRYANI_PRICES.CHICKEN.toLocaleString('en-IN')} | Mutton ₹{BIRYANI_PRICES.MUTTON.toLocaleString('en-IN')}
+                  </span>
+                  <ArrowDown className="h-4 w-4 shrink-0 transition-transform group-hover:translate-y-1" />
+                </a>
+              )}
 
               <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-400/45 bg-black/55 px-4 py-3 text-xs font-extrabold text-amber-300 backdrop-blur-md sm:px-5 sm:text-sm">
                 <Flame className="h-4 w-4 shrink-0 text-[#ff4d5a]" />
@@ -305,13 +331,49 @@ export default function HomePage() {
           />
           */}
 
-          <motion.form
-            onSubmit={handleOpenPayment}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="glass-card rounded-3xl p-6 sm:p-8"
-          >
+          {isPortalClosed ? (
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="glass-card rounded-3xl border border-amber-400/40 bg-gradient-to-br from-[#2a0a0d]/95 via-[#180708]/95 to-black p-8 text-center shadow-2xl sm:p-10"
+            >
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-amber-400/40 bg-[#C80815]/30 text-amber-300">
+                <AlertCircle className="h-7 w-7" />
+              </div>
+              <span className="inline-block rounded-full border border-red-400/40 bg-red-500/20 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-red-200">
+                {isSoldOut ? 'Sold Out • 1,000 / 1,000' : 'Booking Window Closed'}
+              </span>
+              <h3 className="mt-3 font-serif text-2xl font-extrabold text-white sm:text-3xl">
+                {isSoldOut
+                  ? 'All 1,000 Christmas Buckets Are Sold Out!'
+                  : 'Sorry, Online Bookings Are Now Closed'}
+              </h3>
+              <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-amber-100/85 sm:text-base">
+                {isSoldOut
+                  ? 'We sincerely apologize — all 1,000 limited-edition Christmas Biryani Buckets have been sold out and our booking portal is now closed. Thank you so much for your overwhelming love and support!'
+                  : `We sincerely apologize — our booking deadline (${ORDER_DEADLINE_LABEL}) has passed, and the Christmas Biryani Bucket order portal is now closed. Thank you for your overwhelming support!`}
+              </p>
+              <div className="mx-auto mt-6 max-w-lg rounded-2xl border border-amber-400/25 bg-black/45 p-4 text-xs text-amber-200/85">
+                <p className="font-bold text-amber-300">
+                  Already placed an order? Pickup starts After 25.12.2026 (11:30 AM)
+                </p>
+                <p className="mt-1.5 text-amber-100/75">
+                  Thirunindravur: +91 9629231504 • Avadi: +91 8148272300 • Padi: +91 9962970100
+                </p>
+              </div>
+              <p className="mt-5 font-serif text-sm font-bold text-amber-300">
+                Wishing you and your family a Merry Christmas &amp; Happy New Year — Jessy Caterers
+              </p>
+            </motion.div>
+          ) : (
+            <motion.form
+              onSubmit={handleOpenPayment}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              className="glass-card rounded-3xl p-6 sm:p-8"
+            >
             {formError && (
               <div className="mb-5 flex items-center gap-2 rounded-xl border border-red-400/50 bg-red-500/20 px-4 py-3 text-xs font-semibold text-red-200">
                 <AlertCircle className="h-4 w-4 shrink-0" />
@@ -523,7 +585,7 @@ export default function HomePage() {
 
                   <button
                     type="submit"
-                    disabled={isSoldOut}
+                    disabled={isPortalClosed}
                     className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#C80815] via-[#E11D48] to-amber-600 px-6 py-4 text-sm font-extrabold text-white shadow-xl shadow-red-950/60 transition hover:scale-[1.01] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <ShoppingBag className="h-4 w-4" />
@@ -534,7 +596,8 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
-          </motion.form>
+            </motion.form>
+          )}
         </div>
       </section>
 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
 import { prisma } from '@/lib/prisma';
 import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
+import { isOrderDeadlinePassed, ORDER_DEADLINE_LABEL } from '@/lib/campaign';
 
 export async function POST(req: NextRequest) {
   try {
@@ -13,6 +14,15 @@ export async function POST(req: NextRequest) {
         {
           error:
             'Razorpay API keys are not configured yet. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env.',
+        },
+        { status: 400 }
+      );
+    }
+
+    if (isOrderDeadlinePassed()) {
+      return NextResponse.json(
+        {
+          error: `Sorry, bookings closed on ${ORDER_DEADLINE_LABEL}. Thank you for your support!`,
         },
         { status: 400 }
       );
