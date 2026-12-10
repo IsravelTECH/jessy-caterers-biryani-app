@@ -160,6 +160,12 @@ export default function SuperAdminDashboard() {
     (o) => o.status !== 'REJECTED' && o.status !== 'PENDING_SUPER_ADMIN_APPROVAL'
   );
   const totalRevenue = approvedOrders.reduce((s, o) => s + o.totalAmount, 0);
+  const paidTotal = approvedOrders
+    .filter((o) => o.paymentStatus === 'PAID')
+    .reduce((s, o) => s + o.totalAmount, 0);
+  const unpaidTotal = approvedOrders
+    .filter((o) => o.paymentStatus !== 'PAID')
+    .reduce((s, o) => s + o.totalAmount, 0);
   const totalChickenBuckets = approvedOrders.reduce(
     (s, o) => s + getOrderBreakdown(o).chickenQty,
     0
@@ -246,6 +252,15 @@ export default function SuperAdminDashboard() {
             </div>
             <p className="mt-2 font-serif text-2xl font-extrabold text-white">
               ₹{totalRevenue.toLocaleString('en-IN')}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold">
+              <span className="text-emerald-300">
+                Paid: ₹{paidTotal.toLocaleString('en-IN')}
+              </span>{' '}
+              •{' '}
+              <span className="text-amber-300">
+                Unpaid: ₹{unpaidTotal.toLocaleString('en-IN')}
+              </span>
             </p>
           </div>
 

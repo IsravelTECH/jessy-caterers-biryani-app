@@ -147,6 +147,12 @@ export default function AreaAdminDashboard() {
     0
   );
   const totalRevenue = activeOrders.reduce((sum, o) => sum + o.totalAmount, 0);
+  const paidTotal = activeOrders
+    .filter((o) => o.paymentStatus === 'PAID')
+    .reduce((sum, o) => sum + o.totalAmount, 0);
+  const unpaidTotal = activeOrders
+    .filter((o) => o.paymentStatus !== 'PAID')
+    .reduce((sum, o) => sum + o.totalAmount, 0);
   const readyCount = activeOrders.filter((o) => o.status === 'OUT_FOR_DELIVERY').length;
 
   const filteredOrders = useMemo(() => {
@@ -255,6 +261,15 @@ export default function AreaAdminDashboard() {
             </div>
             <p className="mt-2 font-serif text-3xl font-extrabold text-white">
               ₹{totalRevenue.toLocaleString('en-IN')}
+            </p>
+            <p className="mt-1 text-[11px] font-semibold">
+              <span className="text-emerald-300">
+                Paid: ₹{paidTotal.toLocaleString('en-IN')}
+              </span>{' '}
+              •{' '}
+              <span className="text-amber-300">
+                Unpaid: ₹{unpaidTotal.toLocaleString('en-IN')}
+              </span>
             </p>
           </motion.div>
 
