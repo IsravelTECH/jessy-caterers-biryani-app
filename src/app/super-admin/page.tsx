@@ -182,11 +182,35 @@ export default function SuperAdminDashboard() {
       if (paymentFilter !== 'ALL' && o.paymentStatus !== paymentFilter) return false;
       if (fulfillmentFilter !== 'ALL' && o.status !== fulfillmentFilter) return false;
       if (!q) return true;
+      const dt = o.createdAt ? new Date(o.createdAt) : null;
+      const dateTokens = dt
+        ? [
+            dt.toLocaleString('en-IN', {
+              timeZone: 'Asia/Kolkata',
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: true,
+            }),
+            dt.toLocaleDateString('en-IN', {
+              timeZone: 'Asia/Kolkata',
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric',
+            }),
+            dt.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
+          ]
+            .join(' ')
+            .toLowerCase()
+        : '';
       return (
         String(o.orderCode || '').toLowerCase().includes(q) ||
         String(o.customerName || '').toLowerCase().includes(q) ||
         String(o.customerPhone || '').toLowerCase().includes(q) ||
-        String(o.customerEmail || '').toLowerCase().includes(q)
+        String(o.customerEmail || '').toLowerCase().includes(q) ||
+        dateTokens.includes(q)
       );
     });
   }, [orders, areaFilter, paymentFilter, fulfillmentFilter, searchQuery]);
@@ -413,7 +437,7 @@ export default function SuperAdminDashboard() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search Order ID, Name, Phone..."
+                  placeholder="Search Order ID, Name, Phone, Date..."
                   className="w-full rounded-xl border border-white/15 bg-black/50 py-2 pl-8 pr-3 text-xs text-white placeholder-white/40 outline-none focus:border-amber-400"
                 />
               </div>
@@ -469,6 +493,7 @@ export default function SuperAdminDashboard() {
               <thead className="bg-black/40 uppercase tracking-wider text-amber-300/80">
                 <tr>
                   <th className="px-5 py-3">Order</th>
+                  <th className="px-5 py-3">Date &amp; Time</th>
                   <th className="px-5 py-3">Hub</th>
                   <th className="px-5 py-3">Customer</th>
                   <th className="px-5 py-3">Buckets</th>
@@ -491,21 +516,30 @@ export default function SuperAdminDashboard() {
                         : o.status.replaceAll('_', ' ');
                   return (
                     <tr key={o.id} className="hover:bg-white/5">
-                      <td className="px-5 py-3.5">
-                        <div className="font-bold text-amber-300">{o.orderCode}</div>
-                        <div className="mt-0.5 whitespace-nowrap text-[11px] text-amber-100/65">
-                          {o.createdAt
-                            ? new Date(o.createdAt).toLocaleString('en-IN', {
+                      <td className="px-5 py-3.5 font-bold text-amber-300">{o.orderCode}</td>
+                      <td className="px-5 py-3.5 whitespace-nowrap text-amber-100/80">
+                        {o.createdAt ? (
+                          <>
+                            <div className="font-semibold text-white">
+                              {new Date(o.createdAt).toLocaleDateString('en-IN', {
                                 timeZone: 'Asia/Kolkata',
                                 day: '2-digit',
                                 month: 'short',
                                 year: 'numeric',
+                              })}
+                            </div>
+                            <div className="text-[11px] text-amber-200/70">
+                              {new Date(o.createdAt).toLocaleTimeString('en-IN', {
+                                timeZone: 'Asia/Kolkata',
                                 hour: '2-digit',
                                 minute: '2-digit',
                                 hour12: true,
-                              })
-                            : ''}
-                        </div>
+                              })}
+                            </div>
+                          </>
+                        ) : (
+                          '—'
+                        )}
                       </td>
                       <td className="px-5 py-3.5 font-bold">
                         {HUB_NAMES[o.areaCode] || 'Other'}

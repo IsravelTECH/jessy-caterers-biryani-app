@@ -161,11 +161,35 @@ export default function AreaAdminDashboard() {
       if (paymentFilter !== 'ALL' && o.paymentStatus !== paymentFilter) return false;
       if (fulfillmentFilter !== 'ALL' && o.status !== fulfillmentFilter) return false;
       if (!q) return true;
+      const dt = o.createdAt ? new Date(o.createdAt) : null;
+      const dateTokens = dt
+        ? [
+            dt.toLocaleString('en-IN', {
+              timeZone: 'Asia/Kolkata',
+              day: '2-digit',
+              month: 'short',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: true,
+            }),
+            dt.toLocaleDateString('en-IN', {
+              timeZone: 'Asia/Kolkata',
+              day: '2-digit',
+              month: '2-digit',
+              year: 'numeric',
+            }),
+            dt.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }),
+          ]
+            .join(' ')
+            .toLowerCase()
+        : '';
       return (
         String(o.orderCode || '').toLowerCase().includes(q) ||
         String(o.customerName || '').toLowerCase().includes(q) ||
         String(o.customerPhone || '').toLowerCase().includes(q) ||
-        String(o.customerEmail || '').toLowerCase().includes(q)
+        String(o.customerEmail || '').toLowerCase().includes(q) ||
+        dateTokens.includes(q)
       );
     });
   }, [orders, searchQuery, paymentFilter, fulfillmentFilter]);
@@ -299,7 +323,7 @@ export default function AreaAdminDashboard() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search Order ID, Name, Phone..."
+                  placeholder="Search Order ID, Name, Phone, Date..."
                   className="w-full rounded-xl border border-white/15 bg-black/50 py-2 pl-8 pr-3 text-xs text-white placeholder-white/40 outline-none focus:border-amber-400"
                 />
               </div>
@@ -358,6 +382,7 @@ export default function AreaAdminDashboard() {
               <thead className="bg-black/40 uppercase tracking-wider text-amber-300/80">
                 <tr>
                   <th className="px-5 py-3.5">Order</th>
+                  <th className="px-5 py-3.5">Date &amp; Time</th>
                   <th className="px-5 py-3.5">Customer</th>
                   <th className="px-5 py-3.5">Buckets</th>
                   <th className="px-5 py-3.5">Payment</th>
@@ -369,13 +394,13 @@ export default function AreaAdminDashboard() {
               <tbody className="divide-y divide-white/10 text-amber-50">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-8 text-center text-amber-200/60">
+                    <td colSpan={8} className="px-5 py-8 text-center text-amber-200/60">
                       Loading {hubName} orders...
                     </td>
                   </tr>
                 ) : filteredOrders.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-5 py-8 text-center text-amber-200/60">
+                    <td colSpan={8} className="px-5 py-8 text-center text-amber-200/60">
                       No matching orders in {hubName}.
                     </td>
                   </tr>
@@ -385,21 +410,32 @@ export default function AreaAdminDashboard() {
                     const breakdown = getOrderBreakdown(order);
                     return (
                       <tr key={order.id} className="hover:bg-white/5">
-                        <td className="px-5 py-4">
-                          <div className="font-bold text-amber-300">{order.orderCode}</div>
-                          <div className="mt-0.5 whitespace-nowrap text-[11px] text-amber-100/65">
-                            {order.createdAt
-                              ? new Date(order.createdAt).toLocaleString('en-IN', {
+                        <td className="px-5 py-4 font-bold text-amber-300">
+                          {order.orderCode}
+                        </td>
+                        <td className="px-5 py-4 whitespace-nowrap text-amber-100/80">
+                          {order.createdAt ? (
+                            <>
+                              <div className="font-semibold text-white">
+                                {new Date(order.createdAt).toLocaleDateString('en-IN', {
                                   timeZone: 'Asia/Kolkata',
                                   day: '2-digit',
                                   month: 'short',
                                   year: 'numeric',
+                                })}
+                              </div>
+                              <div className="text-[11px] text-amber-200/70">
+                                {new Date(order.createdAt).toLocaleTimeString('en-IN', {
+                                  timeZone: 'Asia/Kolkata',
                                   hour: '2-digit',
                                   minute: '2-digit',
                                   hour12: true,
-                                })
-                              : ''}
-                          </div>
+                                })}
+                              </div>
+                            </>
+                          ) : (
+                            '—'
+                          )}
                         </td>
                         <td className="px-5 py-4">
                           <div className="font-semibold text-white">{order.customerName}</div>
