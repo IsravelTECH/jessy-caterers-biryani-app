@@ -82,6 +82,25 @@ export function buildOrderWhatsAppMessage(
   const serves = `${breakdown.totalQty * 7}–${breakdown.totalQty * 8} members`;
   const fulfillmentLabel = formatFulfillmentLabel(order.status);
 
+  // TODO: Uncomment Paid Invoice PDF link in WhatsApp when ready
+  /*
+  const baseUrl =
+    typeof window !== 'undefined'
+      ? window.location.origin
+      : process.env.NEXT_PUBLIC_APP_URL
+        ? process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '')
+        : 'https://order.jessycaterers.in';
+  const invoiceLine =
+    order.paymentStatus === 'PAID'
+      ? [
+          ``,
+          `*Paid Invoice (PDF):*`,
+          `${baseUrl}/api/orders/${encodeURIComponent(order.orderCode)}/invoice`,
+        ]
+      : [];
+  */
+  const invoiceLine: string[] = [];
+
   return [
     `*Jessy Caterers — Christmas Biryani Bucket 2026*`,
     ``,
@@ -100,6 +119,7 @@ export function buildOrderWhatsAppMessage(
     `• *Hub Address:* ${hubAddress}`,
     `• *Google Maps:* ${hubMapUrl}`,
     `• *Hub Contact:* ${hubPhone}`,
+    ...invoiceLine,
     ``,
     `Merry Christmas & Happy New Year!`,
     `— Jessy Caterers`,

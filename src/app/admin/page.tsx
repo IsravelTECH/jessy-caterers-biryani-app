@@ -385,8 +385,21 @@ export default function AreaAdminDashboard() {
                     const breakdown = getOrderBreakdown(order);
                     return (
                       <tr key={order.id} className="hover:bg-white/5">
-                        <td className="px-5 py-4 font-bold text-amber-300">
-                          {order.orderCode}
+                        <td className="px-5 py-4">
+                          <div className="font-bold text-amber-300">{order.orderCode}</div>
+                          <div className="mt-0.5 whitespace-nowrap text-[11px] text-amber-100/65">
+                            {order.createdAt
+                              ? new Date(order.createdAt).toLocaleString('en-IN', {
+                                  timeZone: 'Asia/Kolkata',
+                                  day: '2-digit',
+                                  month: 'short',
+                                  year: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                  hour12: true,
+                                })
+                              : ''}
+                          </div>
                         </td>
                         <td className="px-5 py-4">
                           <div className="font-semibold text-white">{order.customerName}</div>
@@ -455,14 +468,29 @@ export default function AreaAdminDashboard() {
                           </a>
                         </td>
                         <td className="px-5 py-4">
-                          <button
-                            type="button"
-                            title="Edit Order"
-                            onClick={() => setEditingOrder(order)}
-                            className="rounded-lg border border-amber-400/30 bg-amber-500/15 p-2 text-amber-200 transition hover:bg-amber-500/30"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
+                          <div className="flex items-center gap-2">
+                            {/* TODO: Uncomment Paid Invoice PDF button when ready
+                            {order.paymentStatus === 'PAID' && (
+                              <a
+                                href={`/api/orders/${encodeURIComponent(order.orderCode)}/invoice`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Download Paid Invoice PDF"
+                                className="rounded-lg border border-emerald-400/30 bg-emerald-500/15 p-2 text-emerald-300 transition hover:bg-emerald-500/30"
+                              >
+                                <FileText className="h-3.5 w-3.5" />
+                              </a>
+                            )}
+                            */}
+                            <button
+                              type="button"
+                              title="Edit Order"
+                              onClick={() => setEditingOrder(order)}
+                              className="rounded-lg border border-amber-400/30 bg-amber-500/15 p-2 text-amber-200 transition hover:bg-amber-500/30"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );

@@ -48,6 +48,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Idempotency: if webhook or retry already saved this payment, return it cleanly
+    const existingOrder = await prisma.order.findFirst({
+      where: { razorpayPaymentId: razorpay_payment_id },
+    });
+    if (existingOrder) {
+      const areaAdmin = await prisma.areaAdmin.findUnique({
+        where: { areaCode: existingOrder.areaCode },
+      });
+      return NextResponse.json(
+        {
+          order: existingOrder,
+          areaAdmin,
+          requiresSuperAdminApproval: false,
+          emailSent: true,
+        },
+        { status: 200 }
+      );
+    }
+
     const hasSplit = chickenQuantity !== undefined || muttonQuantity !== undefined;
     const cQty = hasSplit
       ? Math.max(0, Number(chickenQuantity) || 0)
@@ -89,7 +108,7 @@ export async function POST(req: NextRequest) {
       const currentSold = activeAgg._sum.quantity ?? 0;
       const projectedTotal = currentSold + qty;
       const count = await tx.order.count();
-      const orderCode = `JC-XMAS-${1001 + count + Math.floor(Math.random() * 90)}`;
+      const orderCode = `JC-XMAS-${1001 + count}-${crypto.randomInt(100, 999)}`;
 
       const order = await tx.order.create({
         data: {

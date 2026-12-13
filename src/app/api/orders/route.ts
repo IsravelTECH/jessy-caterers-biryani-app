@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { sendOrderConfirmationEmail } from '@/lib/email';
@@ -217,7 +218,7 @@ export async function POST(req: NextRequest) {
 
       const projectedTotal = currentSold + qty;
       const count = await tx.order.count();
-      const orderCode = `JC-XMAS-${1001 + count + Math.floor(Math.random() * 90)}`;
+      const orderCode = `JC-XMAS-${1001 + count}-${crypto.randomInt(100, 999)}`;
 
       const order = await tx.order.create({
         data: {

@@ -28,7 +28,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { quantity, biryaniType, chickenQuantity, muttonQuantity } = await req.json();
+    const {
+      quantity,
+      biryaniType,
+      chickenQuantity,
+      muttonQuantity,
+      customerName,
+      customerPhone,
+      customerEmail,
+      areaCode,
+    } = await req.json();
     const hasSplit = chickenQuantity !== undefined || muttonQuantity !== undefined;
     let qty = 0;
     let totalRupees = 0;
@@ -84,6 +93,13 @@ export async function POST(req: NextRequest) {
       receipt: `jc_xmas_${Date.now()}`,
       notes: {
         buckets: String(qty),
+        chickenQuantity: String(Number(chickenQuantity) || 0),
+        muttonQuantity: String(Number(muttonQuantity) || 0),
+        biryaniType: String(biryaniType || 'CHICKEN'),
+        customerName: String(customerName || '').slice(0, 120),
+        customerPhone: String(customerPhone || '').replace(/\D/g, '').slice(-10),
+        customerEmail: String(customerEmail || '').slice(0, 120),
+        areaCode: String(areaCode || 'A'),
         campaign: 'Jessy Caterers Christmas Biryani 2026',
       },
     });

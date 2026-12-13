@@ -1,5 +1,7 @@
 import nodemailer from 'nodemailer';
 import { getOrderBreakdown } from './pricing';
+// TODO: Uncomment invoice PDF import when ready
+// import { generateOrderInvoicePdf } from './invoicePdf';
 
 export interface OrderEmailPayload {
   orderCode: string;
@@ -237,6 +239,20 @@ export async function sendOrderConfirmationEmail(
     },
   });
 
+  // TODO: Uncomment Paid PDF Invoice generation when ready
+  const invoicePdfBuffer: Buffer | null = null;
+  /*
+  const isPaid = order.paymentStatus === 'PAID';
+  const invoiceUrl = `${baseUrl}/api/orders/${encodeURIComponent(order.orderCode)}/invoice`;
+  if (isPaid) {
+    try {
+      invoicePdfBuffer = await generateOrderInvoicePdf(order, rawHub);
+    } catch (pdfErr) {
+      console.error(`[Invoice] Failed to generate PDF for ${order.orderCode}:`, pdfErr);
+    }
+  }
+  */
+
   // 1. Customer Thank-You & Order Confirmation Email
   const customerSubject = isPendingApproval
     ? `Order Received (${order.orderCode}) — Pending Confirmation | Jessy Caterers`
@@ -362,6 +378,8 @@ export async function sendOrderConfirmationEmail(
         Signature Christmas Biryani (${breakdown.biryaniType === 'BOTH' ? 'Chicken & Mutton' : isMutton ? 'Mutton' : 'Chicken'}) • Onion Raita • Brinjal Pachadi • Chicken 65 (16 Pieces) • Bread Halwa
       </p>
     </div>
+
+    {/* TODO: Uncomment Paid Invoice card in email when ready */}
 
     <div style="background:linear-gradient(135deg,#2c1012,#1c0809);border:1px solid #8a6420;border-radius:12px;padding:16px 18px;text-align:center;">
       <p style="margin:0 0 6px;font-size:15px;font-weight:bold;color:#facc15;">Merry Christmas &amp; Happy New Year!</p>
@@ -506,6 +524,17 @@ export async function sendOrderConfirmationEmail(
           subject: customerSubject,
           text: customerText,
           html: customerHtml,
+          ...(invoicePdfBuffer
+            ? {
+                attachments: [
+                  {
+                    filename: `Invoice-${order.orderCode}.pdf`,
+                    content: invoicePdfBuffer,
+                    contentType: 'application/pdf',
+                  },
+                ],
+              }
+            : {}),
         })
         .then(() => ({ type: 'customer' as const, ok: true }))
         .catch((err) => {

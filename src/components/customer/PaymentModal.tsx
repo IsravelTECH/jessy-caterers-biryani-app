@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   AlertCircle,
   MessageCircle,
+  FileText,
 } from 'lucide-react';
 import { AREA_LABELS, type AreaAdminInfo, type LocationCode } from './AreaAdminSelector';
 import { formatIndianPhone } from '@/lib/phone';
@@ -142,6 +143,10 @@ export function PaymentModal({
           biryaniType: customer.biryaniType,
           chickenQuantity,
           muttonQuantity,
+          customerName: customer.customerName,
+          customerPhone: customer.customerPhone,
+          customerEmail: customer.customerEmail,
+          areaCode: customer.areaCode,
         }),
       });
       const createData = await createRes.json();
@@ -461,11 +466,25 @@ export function PaymentModal({
                   )}
                 </motion.div>
 
+                {/* TODO: Uncomment Paid Invoice download button when ready
+                {orderResult.order.paymentStatus === 'PAID' && (
+                  <a
+                    href={`/api/orders/${encodeURIComponent(orderResult.order.orderCode)}/invoice`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-amber-400/45 bg-amber-500/20 py-3 text-xs font-extrabold text-amber-200 transition hover:bg-amber-500/35"
+                  >
+                    <FileText className="h-4 w-4" />
+                    Download Paid Invoice (PDF)
+                  </a>
+                )}
+                */}
+
                 <a
                   href={buildShareWhatsAppUrl(orderResult.order, orderResult.areaAdmin)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-600/25 py-3 text-xs font-extrabold text-emerald-200 transition hover:bg-emerald-600/40"
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-600/25 py-3 text-xs font-extrabold text-emerald-200 transition hover:bg-emerald-600/40"
                 >
                   <MessageCircle className="h-4 w-4" />
                   Save / Share Order Details on WhatsApp
