@@ -60,6 +60,11 @@ export default function HomePage() {
   const [chickenQuantity, setChickenQuantity] = useState<number>(0);
   const [muttonQuantity, setMuttonQuantity] = useState<number>(0);
   const [formError, setFormError] = useState('');
+  const [clientDeadlinePassed, setClientDeadlinePassed] = useState(false);
+
+  useEffect(() => {
+    setClientDeadlinePassed(isOrderDeadlinePassed());
+  }, []);
 
   const quantity = chickenQuantity + muttonQuantity;
   const totalAmount =
@@ -94,14 +99,14 @@ export default function HomePage() {
 
   const isSoldOut = campaign.remainingBuckets <= 0 || campaign.isCapReached;
   const isDeadlinePassed =
-    Boolean(campaign.isDeadlinePassed) || isOrderDeadlinePassed();
+    Boolean(campaign.isDeadlinePassed) || clientDeadlinePassed;
   const isPortalClosed = isSoldOut || isDeadlinePassed;
   const exceedsRemaining = !isSoldOut && quantity > campaign.remainingBuckets;
 
   const handleOpenPayment = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
-    if (isDeadlinePassed) {
+    if (isDeadlinePassed || isOrderDeadlinePassed()) {
       setFormError(
         `Sorry, bookings closed on ${ORDER_DEADLINE_LABEL}. Thank you for your support!`
       );
