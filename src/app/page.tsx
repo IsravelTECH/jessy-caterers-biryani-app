@@ -26,7 +26,7 @@ import {
 } from '@/components/customer/AreaAdminSelector';
 import { PaymentModal } from '@/components/customer/PaymentModal';
 import { BIRYANI_PRICES } from '@/lib/pricing';
-import { isOrderDeadlinePassed, ORDER_DEADLINE_LABEL } from '@/lib/campaign';
+import { ORDER_DEADLINE_LABEL } from '@/lib/campaign';
 
 import { BiryaniBucket3D } from '@/components/three/BiryaniBucket3D';
 
@@ -60,11 +60,6 @@ export default function HomePage() {
   const [chickenQuantity, setChickenQuantity] = useState<number>(0);
   const [muttonQuantity, setMuttonQuantity] = useState<number>(0);
   const [formError, setFormError] = useState('');
-  const [clientDeadlinePassed, setClientDeadlinePassed] = useState(false);
-
-  useEffect(() => {
-    setClientDeadlinePassed(isOrderDeadlinePassed());
-  }, []);
 
   const quantity = chickenQuantity + muttonQuantity;
   const totalAmount =
@@ -98,15 +93,14 @@ export default function HomePage() {
   }, [fetchConfig]);
 
   const isSoldOut = campaign.remainingBuckets <= 0 || campaign.isCapReached;
-  const isDeadlinePassed =
-    Boolean(campaign.isDeadlinePassed) || clientDeadlinePassed;
+  const isDeadlinePassed = Boolean(campaign.isDeadlinePassed);
   const isPortalClosed = isSoldOut || isDeadlinePassed;
   const exceedsRemaining = !isSoldOut && quantity > campaign.remainingBuckets;
 
   const handleOpenPayment = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
-    if (isDeadlinePassed || isOrderDeadlinePassed()) {
+    if (isDeadlinePassed) {
       setFormError(
         `Sorry, bookings closed on ${ORDER_DEADLINE_LABEL}. Thank you for your support!`
       );
