@@ -300,13 +300,10 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4 ITEMS INSIDE 1 BUCKET */}
-      <BucketContentsShowcase />
-
-      {/* ORDER SECTION */}
+      {/* ORDER SECTION (2nd Section) */}
       <section
         id="order-section"
-        className="relative z-10 mx-auto max-w-5xl px-4 pb-28 pt-8 sm:px-6 lg:px-8"
+        className="relative z-10 mx-auto max-w-5xl px-4 pb-10 pt-10 sm:px-6 lg:px-8"
       >
         <div className="mb-6 text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold uppercase tracking-widest text-amber-300">
@@ -599,6 +596,11 @@ export default function HomePage() {
           )}
         </div>
       </section>
+
+      {/* INSIDE EVERY SINGLE BUCKET (3rd Section) */}
+      <div className="pb-16">
+        <BucketContentsShowcase />
+      </div>
 
       <PaymentModal
         isOpen={isPaymentOpen}
