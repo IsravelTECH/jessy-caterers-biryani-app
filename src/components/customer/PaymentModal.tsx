@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   CreditCard,
@@ -27,6 +27,7 @@ declare global {
     Razorpay?: new (options: Record<string, unknown>) => {
       open: () => void;
     };
+    fbq?: (...args: unknown[]) => void;
   }
 }
 
@@ -114,8 +115,30 @@ export function PaymentModal({
   const [method, setMethod] = useState<'RAZORPAY' | 'COD'>('RAZORPAY');
   const [submitting, setSubmitting] = useState(false);
   const [payError, setPayError] = useState('');
+  const trackedPurchaseRef = useRef<string | null>(null);
   const totalAmount = totalAmountProp ?? quantity * unitPrice;
   const requiresApproval = isOverflow || isOtherLocation;
+
+  useEffect(() => {
+    const order = orderResult?.order;
+    if (!isOpen || !order?.orderCode) return;
+    if (trackedPurchaseRef.current === order.orderCode) return;
+    trackedPurchaseRef.current = order.orderCode;
+
+    if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
+      window.fbq(
+        'track',
+        'Purchase',
+        {
+          value: order.totalAmount,
+          currency: 'INR',
+          content_type: 'product',
+          num_items: order.quantity,
+        },
+        { eventID: order.orderCode }
+      );
+    }
+  }, [isOpen, orderResult]);
 
   const handlePay = async () => {
     setPayError('');

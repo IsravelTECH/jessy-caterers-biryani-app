@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { sendOrderConfirmationEmail } from '@/lib/email';
+import { sendMetaPurchaseEvent } from '@/lib/metaCapi';
 import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
 
 export async function POST(req: NextRequest) {
@@ -148,7 +149,14 @@ export async function POST(req: NextRequest) {
       };
     });
 
-    const emailResult = await sendOrderConfirmationEmail(result.order, result.areaAdmin);
+    const [emailResult] = await Promise.all([
+      sendOrderConfirmationEmail(result.order, result.areaAdmin),
+      sendMetaPurchaseEvent(result.order, {
+        clientIp: req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || null,
+        userAgent: req.headers.get('user-agent') || null,
+        eventSourceUrl: req.headers.get('referer') || null,
+      }),
+    ]);
 
     return NextResponse.json({ ...result, emailSent: emailResult.sent }, { status: 201 });
   } catch (err) {

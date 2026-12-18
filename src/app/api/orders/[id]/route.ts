@@ -208,8 +208,11 @@ export async function DELETE(
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
-    await prisma.order.delete({ where: { id } });
-    return NextResponse.json({ deleted: true, id });
+    await prisma.order.update({
+      where: { id },
+      data: { isHidden: true },
+    });
+    return NextResponse.json({ deleted: true, archived: true, id });
   } catch (err) {
     console.error('DELETE /api/orders/[id] error:', err);
     return NextResponse.json({ error: 'Failed to delete order' }, { status: 500 });

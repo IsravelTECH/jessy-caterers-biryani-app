@@ -141,7 +141,11 @@ export default function SuperAdminDashboard() {
   };
 
   const handleDeleteOrder = async (order: any) => {
-    if (!window.confirm(`Delete order ${order.orderCode} (${order.customerName})?`)) {
+    if (
+      !window.confirm(
+        `Remove order ${order.orderCode} (${order.customerName}) from dashboard? (Data will remain saved in the database.)`
+      )
+    ) {
       return;
     }
     setDeletingOrderId(order.id);

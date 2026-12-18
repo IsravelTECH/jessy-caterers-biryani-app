@@ -59,6 +59,7 @@ model Order {
   status            String   // "CONFIRMED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "PENDING_SUPER_ADMIN_APPROVAL" | "REJECTED"
   isOverflowRequest Boolean  @default(false)
   overflowBuckets   Int      @default(0)
+  isHidden          Boolean  @default(false)
   superAdminNote    String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt

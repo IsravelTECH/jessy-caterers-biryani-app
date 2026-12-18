@@ -9,6 +9,7 @@ export async function GET() {
       prisma.areaAdmin.findMany({ orderBy: { areaCode: 'asc' } }),
       prisma.order.aggregate({
         where: {
+          isHidden: { not: true },
           status: {
             notIn: ['REJECTED', 'PENDING_SUPER_ADMIN_APPROVAL'],
           },

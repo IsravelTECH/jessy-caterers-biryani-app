@@ -61,7 +61,10 @@ export async function POST(req: NextRequest) {
     const [config, activeAgg] = await Promise.all([
       prisma.campaignConfig.findUnique({ where: { id: 'christmas-2026' } }),
       prisma.order.aggregate({
-        where: { status: { notIn: ['REJECTED', 'PENDING_SUPER_ADMIN_APPROVAL'] } },
+        where: {
+          isHidden: { not: true },
+          status: { notIn: ['REJECTED', 'PENDING_SUPER_ADMIN_APPROVAL'] },
+        },
         _sum: { quantity: true },
       }),
     ]);

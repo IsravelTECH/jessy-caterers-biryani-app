@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { sendOrderConfirmationEmail } from '@/lib/email';
+import { sendMetaPurchaseEvent } from '@/lib/metaCapi';
 import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
 
 export async function POST(req: NextRequest) {
@@ -95,7 +96,10 @@ export async function POST(req: NextRequest) {
     });
 
     const areaAdmin = await prisma.areaAdmin.findUnique({ where: { areaCode } });
-    await sendOrderConfirmationEmail(order, areaAdmin);
+    await Promise.all([
+      sendOrderConfirmationEmail(order, areaAdmin),
+      sendMetaPurchaseEvent(order),
+    ]);
 
     return NextResponse.json({ created: true, orderCode: order.orderCode });
   } catch (err) {
