@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { sendOrderConfirmationEmail } from '@/lib/email';
 import { sendMetaPurchaseEvent } from '@/lib/metaCapi';
+import { extractAttributionFields } from '@/lib/attribution';
 import {
   BIRYANI_PRICES,
   EXTRA_CHICKEN_65_PRICE_PER_KG,
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest) {
     }
 
     const where =
-      session.role === 'SUPER_ADMIN'
+      session.role === 'SUPER_ADMIN' || session.role === 'ANALYTICS'
         ? { isHidden: { not: true } }
         : { areaCode: session.areaCode ?? '__NONE__', isHidden: { not: true } };
 
@@ -222,6 +223,7 @@ export async function POST(req: NextRequest) {
       const count = await tx.order.count();
       const orderCode = `JC-XMAS-${1001 + count}-${crypto.randomInt(100, 999)}`;
 
+      const attr = extractAttributionFields(body.attribution);
       const order = await tx.order.create({
         data: {
           orderCode,
@@ -243,6 +245,13 @@ export async function POST(req: NextRequest) {
           status: resolvedStatus,
           isOverflowRequest: false,
           overflowBuckets: 0,
+          orderSource: isAdminUser ? 'MANUAL' : attr.orderSource,
+          utmSource: isAdminUser ? null : attr.utmSource,
+          utmMedium: isAdminUser ? null : attr.utmMedium,
+          utmCampaign: isAdminUser ? null : attr.utmCampaign,
+          fbclid: isAdminUser ? null : attr.fbclid,
+          gclid: isAdminUser ? null : attr.gclid,
+          referrer: isAdminUser ? null : attr.referrer,
           superAdminNote: isAdminUser ? 'Manual entry (WhatsApp / Phone order)' : null,
         },
       });

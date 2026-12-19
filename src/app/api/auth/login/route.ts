@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     const session = {
       userId: user.id,
       username: user.username,
-      role: user.role as 'SUPER_ADMIN' | 'ADMIN',
+      role: user.role as 'SUPER_ADMIN' | 'ADMIN' | 'ANALYTICS',
       areaCode: (user.areaCode as 'A' | 'B' | 'C' | null) ?? null,
       displayName: user.displayName,
     };

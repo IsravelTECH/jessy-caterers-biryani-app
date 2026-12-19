@@ -3,6 +3,7 @@ import Razorpay from 'razorpay';
 import { prisma } from '@/lib/prisma';
 import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
 import { isOrderDeadlinePassed, ORDER_DEADLINE_LABEL } from '@/lib/campaign';
+import { extractAttributionFields } from '@/lib/attribution';
 
 export async function POST(req: NextRequest) {
   try {
@@ -37,7 +38,9 @@ export async function POST(req: NextRequest) {
       customerPhone,
       customerEmail,
       areaCode,
+      attribution,
     } = await req.json();
+    const attr = extractAttributionFields(attribution);
     const hasSplit = chickenQuantity !== undefined || muttonQuantity !== undefined;
     let qty = 0;
     let totalRupees = 0;
@@ -103,6 +106,11 @@ export async function POST(req: NextRequest) {
         customerPhone: String(customerPhone || '').replace(/\D/g, '').slice(-10),
         customerEmail: String(customerEmail || '').slice(0, 120),
         areaCode: String(areaCode || 'A'),
+        orderSource: attr.orderSource,
+        utmSource: (attr.utmSource || '').slice(0, 100),
+        utmCampaign: (attr.utmCampaign || '').slice(0, 100),
+        fbclid: (attr.fbclid || '').slice(0, 120),
+        gclid: (attr.gclid || '').slice(0, 120),
         campaign: 'Jessy Caterers Christmas Biryani 2026',
       },
     });

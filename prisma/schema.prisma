@@ -60,6 +60,13 @@ model Order {
   isOverflowRequest Boolean  @default(false)
   overflowBuckets   Int      @default(0)
   isHidden          Boolean  @default(false)
+  orderSource       String   @default("WEBSITE") // "FACEBOOK" | "GOOGLE" | "WEBSITE" | "MANUAL"
+  utmSource         String?
+  utmMedium         String?
+  utmCampaign       String?
+  fbclid            String?
+  gclid             String?
+  referrer          String?
   superAdminNote    String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt

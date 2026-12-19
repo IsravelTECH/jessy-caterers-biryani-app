@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { sendOrderConfirmationEmail } from '@/lib/email';
 import { sendMetaPurchaseEvent } from '@/lib/metaCapi';
 import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
+import { extractAttributionFields } from '@/lib/attribution';
 
 export async function POST(req: NextRequest) {
   try {
@@ -67,6 +68,13 @@ export async function POST(req: NextRequest) {
     const count = await prisma.order.count();
     const orderCode = `JC-XMAS-${1001 + count}-${crypto.randomInt(100, 999)}`;
 
+    const attr = extractAttributionFields({
+      orderSource: notes.orderSource,
+      utmSource: notes.utmSource,
+      utmCampaign: notes.utmCampaign,
+      fbclid: notes.fbclid,
+      gclid: notes.gclid,
+    });
     const order = await prisma.order.create({
       data: {
         orderCode,
@@ -91,6 +99,11 @@ export async function POST(req: NextRequest) {
         status: 'CONFIRMED',
         isOverflowRequest: false,
         overflowBuckets: 0,
+        orderSource: attr.orderSource,
+        utmSource: attr.utmSource,
+        utmCampaign: attr.utmCampaign,
+        fbclid: attr.fbclid,
+        gclid: attr.gclid,
         superAdminNote: 'Recovered via Razorpay payment.captured webhook',
       },
     });

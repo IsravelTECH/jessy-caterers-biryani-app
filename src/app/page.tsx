@@ -27,6 +27,7 @@ import {
 import { PaymentModal } from '@/components/customer/PaymentModal';
 import { BIRYANI_PRICES } from '@/lib/pricing';
 import { ORDER_DEADLINE_LABEL } from '@/lib/campaign';
+import { captureAttribution, getAttribution } from '@/lib/attribution';
 
 import { BiryaniBucket3D } from '@/components/three/BiryaniBucket3D';
 
@@ -59,6 +60,7 @@ export default function HomePage() {
   const [customerEmail, setCustomerEmail] = useState('');
   const [chickenQuantity, setChickenQuantity] = useState<number>(0);
   const [muttonQuantity, setMuttonQuantity] = useState<number>(0);
+  const [previewType, setPreviewType] = useState<'CHICKEN' | 'MUTTON'>('CHICKEN');
   const [formError, setFormError] = useState('');
 
   const quantity = chickenQuantity + muttonQuantity;
@@ -89,6 +91,7 @@ export default function HomePage() {
   }, []);
 
   useEffect(() => {
+    captureAttribution();
     fetchConfig();
   }, [fetchConfig]);
 
@@ -159,6 +162,7 @@ export default function HomePage() {
         muttonQuantity,
         quantity,
         paymentMethod,
+        attribution: getAttribution(),
       }),
     });
 
@@ -449,7 +453,8 @@ export default function HomePage() {
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {/* Chicken Biryani Counter */}
                     <div
-                      className={`rounded-2xl border p-3.5 transition-all ${
+                      onClick={() => setPreviewType('CHICKEN')}
+                      className={`cursor-pointer rounded-2xl border p-3.5 transition-all ${
                         chickenQuantity > 0
                           ? 'border-amber-400 bg-gradient-to-br from-[#C80815]/35 to-black/50 shadow-md'
                           : 'border-white/15 bg-black/40'
@@ -497,7 +502,8 @@ export default function HomePage() {
 
                     {/* Mutton Biryani Counter */}
                     <div
-                      className={`rounded-2xl border p-3.5 transition-all ${
+                      onClick={() => setPreviewType('MUTTON')}
+                      className={`cursor-pointer rounded-2xl border p-3.5 transition-all ${
                         muttonQuantity > 0
                           ? 'border-amber-400 bg-gradient-to-br from-[#C80815]/35 to-black/50 shadow-md'
                           : 'border-white/15 bg-black/40'
@@ -598,9 +604,21 @@ export default function HomePage() {
       </section>
 
       {/* INSIDE EVERY SINGLE BUCKET (3rd Section) */}
-      <div className="pb-16">
-        <BucketContentsShowcase />
-      </div>
+      <BucketContentsShowcase
+        previewType={previewType}
+        onSelectPreview={setPreviewType}
+        onQuickOrder={(type) => {
+          setPreviewType(type);
+          if (type === 'CHICKEN' && chickenQuantity === 0) {
+            setChickenQuantity(1);
+          } else if (type === 'MUTTON' && muttonQuantity === 0) {
+            setMuttonQuantity(1);
+          }
+          document
+            .getElementById('order-section')
+            ?.scrollIntoView({ behavior: 'smooth' });
+        }}
+      />
 
       <PaymentModal
         isOpen={isPaymentOpen}

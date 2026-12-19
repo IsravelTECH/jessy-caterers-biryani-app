@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 export interface SessionPayload {
   userId: string;
   username: string;
-  role: 'SUPER_ADMIN' | 'ADMIN';
+  role: 'SUPER_ADMIN' | 'ADMIN' | 'ANALYTICS';
   areaCode: 'A' | 'B' | 'C' | null;
   displayName: string;
 }

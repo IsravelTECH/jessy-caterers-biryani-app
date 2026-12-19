@@ -31,6 +31,8 @@ export default function LoginPage() {
       }
       if (data.user.role === 'SUPER_ADMIN') {
         router.push('/super-admin');
+      } else if (data.user.role === 'ANALYTICS') {
+        router.push('/analytics');
       } else {
         router.push('/admin');
       }

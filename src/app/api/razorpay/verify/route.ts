@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { sendOrderConfirmationEmail } from '@/lib/email';
 import { sendMetaPurchaseEvent } from '@/lib/metaCapi';
 import { BIRYANI_PRICES, getBucketPrice } from '@/lib/pricing';
+import { extractAttributionFields } from '@/lib/attribution';
 
 export async function POST(req: NextRequest) {
   try {
@@ -27,7 +28,9 @@ export async function POST(req: NextRequest) {
       chickenQuantity,
       muttonQuantity,
       quantity,
+      attribution,
     } = body;
+    const attr = extractAttributionFields(attribution);
 
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
       return NextResponse.json(
@@ -133,6 +136,13 @@ export async function POST(req: NextRequest) {
           status: 'CONFIRMED',
           isOverflowRequest: false,
           overflowBuckets: 0,
+          orderSource: attr.orderSource,
+          utmSource: attr.utmSource,
+          utmMedium: attr.utmMedium,
+          utmCampaign: attr.utmCampaign,
+          fbclid: attr.fbclid,
+          gclid: attr.gclid,
+          referrer: attr.referrer,
         },
       });
 

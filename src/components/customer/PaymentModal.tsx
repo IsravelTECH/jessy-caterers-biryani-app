@@ -21,6 +21,7 @@ import { AREA_LABELS, type AreaAdminInfo, type LocationCode } from './AreaAdminS
 import { formatIndianPhone } from '@/lib/phone';
 import { buildShareWhatsAppUrl } from '@/lib/whatsapp';
 import { getOrderBreakdown } from '@/lib/pricing';
+import { getAttribution } from '@/lib/attribution';
 
 declare global {
   interface Window {
@@ -170,6 +171,7 @@ export function PaymentModal({
           customerPhone: customer.customerPhone,
           customerEmail: customer.customerEmail,
           areaCode: customer.areaCode,
+          attribution: getAttribution(),
         }),
       });
       const createData = await createRes.json();
@@ -215,6 +217,7 @@ export function PaymentModal({
                 chickenQuantity,
                 muttonQuantity,
                 quantity,
+                attribution: getAttribution(),
               }),
             });
             const verifyData = await verifyRes.json();
