@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
 import { formatIndianPhone } from '@/lib/phone';
-import { getOrderBreakdown } from '@/lib/pricing';
+import { getOrderBreakdown, getOrderPaymentSplit } from '@/lib/pricing';
 import { exportOrdersToExcel, exportOrdersToPdf } from '@/lib/exportOrders';
 import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
 import { EditOrderModal } from '@/components/admin/EditOrderModal';
@@ -164,12 +164,14 @@ export default function SuperAdminDashboard() {
     (o) => o.status !== 'REJECTED' && o.status !== 'PENDING_SUPER_ADMIN_APPROVAL'
   );
   const totalRevenue = approvedOrders.reduce((s, o) => s + o.totalAmount, 0);
-  const paidTotal = approvedOrders
-    .filter((o) => o.paymentStatus === 'PAID')
-    .reduce((s, o) => s + o.totalAmount, 0);
-  const unpaidTotal = approvedOrders
-    .filter((o) => o.paymentStatus !== 'PAID')
-    .reduce((s, o) => s + o.totalAmount, 0);
+  const paidTotal = approvedOrders.reduce(
+    (s, o) => s + getOrderPaymentSplit(o).paidAmount,
+    0
+  );
+  const unpaidTotal = approvedOrders.reduce(
+    (s, o) => s + getOrderPaymentSplit(o).pendingAmount,
+    0
+  );
   const totalChickenBuckets = approvedOrders.reduce(
     (s, o) => s + getOrderBreakdown(o).chickenQty,
     0
@@ -183,7 +185,10 @@ export default function SuperAdminDashboard() {
     const q = searchQuery.trim().toLowerCase();
     return orders.filter((o) => {
       if (areaFilter !== 'ALL' && o.areaCode !== areaFilter) return false;
-      if (paymentFilter !== 'ALL' && o.paymentStatus !== paymentFilter) return false;
+      const split = getOrderPaymentSplit(o);
+      if (paymentFilter === 'PAID' && split.pendingAmount > 0) return false;
+      if (paymentFilter === 'PAID' && o.paymentStatus !== 'PAID') return false;
+      if (paymentFilter === 'PENDING' && split.pendingAmount <= 0 && o.paymentStatus !== 'PENDING') return false;
       if (fulfillmentFilter !== 'ALL' && o.status !== fulfillmentFilter) return false;
       if (!q) return true;
       const dt = o.createdAt ? new Date(o.createdAt) : null;
@@ -563,20 +568,37 @@ export default function SuperAdminDashboard() {
                         </div>
                       </td>
                       <td className="px-5 py-3.5">
-                        <div className="mb-1 font-bold text-white">
-                          ₹{o.totalAmount.toLocaleString('en-IN')}
-                        </div>
-                        <span
-                          className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                            o.paymentStatus === 'PAID'
-                              ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-300'
-                              : o.paymentStatus === 'REFUNDED'
-                                ? 'border-red-400/40 bg-red-500/20 text-red-300'
-                                : 'border-amber-400/40 bg-amber-500/20 text-amber-300'
-                          }`}
-                        >
-                          {o.paymentMethod} • {o.paymentStatus}
-                        </span>
+                        {(() => {
+                          const split = getOrderPaymentSplit(o);
+                          return (
+                            <>
+                              <div className="mb-1 font-bold text-white">
+                                ₹{o.totalAmount.toLocaleString('en-IN')}
+                              </div>
+                              <div className="flex flex-wrap gap-1">
+                                <span
+                                  className={`inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                                    o.paymentStatus === 'PAID'
+                                      ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-300'
+                                      : o.paymentStatus === 'REFUNDED'
+                                        ? 'border-red-400/40 bg-red-500/20 text-red-300'
+                                        : 'border-amber-400/40 bg-amber-500/20 text-amber-300'
+                                  }`}
+                                >
+                                  {o.paymentMethod} • {o.paymentStatus}
+                                  {split.isPartialPending
+                                    ? ` (₹${split.paidAmount.toLocaleString('en-IN')})`
+                                    : ''}
+                                </span>
+                                {split.extra65Status === 'PENDING' && split.extra65Amount > 0 && (
+                                  <span className="inline-block rounded-full border border-red-400/50 bg-red-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-red-200">
+                                    +65 PENDING (₹{split.extra65Amount.toLocaleString('en-IN')})
+                                  </span>
+                                )}
+                              </div>
+                            </>
+                          );
+                        })()}
                       </td>
                       <td className="px-5 py-3.5 font-semibold">{fulfillmentLabel}</td>
                       <td className="px-5 py-3.5">

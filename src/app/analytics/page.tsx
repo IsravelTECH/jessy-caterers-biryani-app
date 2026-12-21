@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
 import { formatIndianPhone } from '@/lib/phone';
-import { getOrderBreakdown } from '@/lib/pricing';
+import { getOrderBreakdown, getOrderPaymentSplit } from '@/lib/pricing';
 import { resolveOrderSource, type OrderSourceType } from '@/lib/attribution';
 import { exportOrdersToExcel, exportOrdersToPdf } from '@/lib/exportOrders';
 
@@ -139,12 +139,20 @@ export default function AnalyticsDashboardPage() {
   );
   const paidTotal = useMemo(
     () =>
-      approvedOrders
-        .filter((o) => o.paymentStatus === 'PAID')
-        .reduce((s, o) => s + (Number(o.totalAmount) || 0), 0),
+      approvedOrders.reduce(
+        (s, o) => s + getOrderPaymentSplit(o).paidAmount,
+        0
+      ),
     [approvedOrders]
   );
-  const unpaidTotal = Math.max(0, totalRevenue - paidTotal);
+  const unpaidTotal = useMemo(
+    () =>
+      approvedOrders.reduce(
+        (s, o) => s + getOrderPaymentSplit(o).pendingAmount,
+        0
+      ),
+    [approvedOrders]
+  );
   const totalChickenBuckets = useMemo(
     () =>
       approvedOrders.reduce((s, o) => s + getOrderBreakdown(o).chickenQty, 0),
@@ -895,18 +903,35 @@ export default function AnalyticsDashboardPage() {
                           </div>
                         </td>
                         <td className="px-5 py-3.5">
-                          <div className="font-bold">
-                            ₹{o.totalAmount.toLocaleString('en-IN')}
-                          </div>
-                          <span
-                            className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
-                              o.paymentStatus === 'PAID'
-                                ? 'border border-emerald-400/50 bg-emerald-500/20 text-emerald-300'
-                                : 'border border-amber-400/50 bg-amber-500/20 text-amber-300'
-                            }`}
-                          >
-                            {o.paymentMethod} • {o.paymentStatus}
-                          </span>
+                          {(() => {
+                            const split = getOrderPaymentSplit(o);
+                            return (
+                              <>
+                                <div className="font-bold">
+                                  ₹{o.totalAmount.toLocaleString('en-IN')}
+                                </div>
+                                <div className="mt-1 flex flex-wrap gap-1">
+                                  <span
+                                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${
+                                      o.paymentStatus === 'PAID'
+                                        ? 'border border-emerald-400/50 bg-emerald-500/20 text-emerald-300'
+                                        : 'border border-amber-400/50 bg-amber-500/20 text-amber-300'
+                                    }`}
+                                  >
+                                    {o.paymentMethod} • {o.paymentStatus}
+                                    {split.isPartialPending
+                                      ? ` (₹${split.paidAmount.toLocaleString('en-IN')})`
+                                      : ''}
+                                  </span>
+                                  {split.extra65Status === 'PENDING' && split.extra65Amount > 0 && (
+                                    <span className="inline-flex items-center rounded-full border border-red-400/50 bg-red-500/20 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-red-200">
+                                      +65 PENDING (₹{split.extra65Amount.toLocaleString('en-IN')})
+                                    </span>
+                                  )}
+                                </div>
+                              </>
+                            );
+                          })()}
                         </td>
                         <td className="px-5 py-3.5">
                           <span

@@ -29,6 +29,7 @@ export function AddManualOrderModal({
   const [extraChicken65Kg, setExtraChicken65Kg] = useState<number>(0);
   const [paymentMethod, setPaymentMethod] = useState<'COD' | 'UPI' | 'RAZORPAY' | 'CARD'>('COD');
   const [paymentStatus, setPaymentStatus] = useState<'PENDING' | 'PAID'>('PENDING');
+  const [extra65PaymentStatus, setExtra65PaymentStatus] = useState<'PENDING' | 'PAID'>('PENDING');
   const [status, setStatus] = useState<'CONFIRMED' | 'OUT_FOR_DELIVERY'>('CONFIRMED');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -71,6 +72,7 @@ export function AddManualOrderModal({
           quantity: totalQty,
           paymentMethod,
           paymentStatus,
+          extra65PaymentStatus: extraChicken65Kg > 0 ? extra65PaymentStatus : 'NONE',
           status,
         }),
       });
@@ -246,7 +248,7 @@ export function AddManualOrderModal({
 
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase text-amber-200/80">
-              Payment Status
+              Biryani Payment Status
             </label>
             <select
               value={paymentStatus}
@@ -257,6 +259,26 @@ export function AddManualOrderModal({
               <option value="PAID">PAID</option>
             </select>
           </div>
+
+          {extraChicken65Kg > 0 && (
+            <div>
+              <label className="mb-1 block text-[11px] font-bold uppercase text-amber-300">
+                Extra 65 Payment (₹
+                {Math.round(extraChicken65Kg * EXTRA_CHICKEN_65_PRICE_PER_KG).toLocaleString('en-IN')}
+                )
+              </label>
+              <select
+                value={extra65PaymentStatus}
+                onChange={(e) =>
+                  setExtra65PaymentStatus(e.target.value as 'PENDING' | 'PAID')
+                }
+                className="w-full rounded-xl border border-amber-400/40 bg-black/50 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400"
+              >
+                <option value="PENDING">PENDING</option>
+                <option value="PAID">PAID</option>
+              </select>
+            </div>
+          )}
 
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase text-amber-200/80">

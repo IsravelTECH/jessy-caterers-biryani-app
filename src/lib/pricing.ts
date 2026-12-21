@@ -107,3 +107,59 @@ export function getOrderBreakdown(order: {
     formulaText,
   };
 }
+
+export interface OrderPaymentSplit {
+  biryaniAmount: number;
+  extra65Amount: number;
+  totalAmount: number;
+  biryaniPaid: boolean;
+  extra65Status: 'NONE' | 'PENDING' | 'PAID';
+  paidAmount: number;
+  pendingAmount: number;
+  isPartialPending: boolean;
+}
+
+export function getOrderPaymentSplit(order: {
+  biryaniType?: string | null;
+  chickenQuantity?: number | null;
+  muttonQuantity?: number | null;
+  extraChicken65Kg?: number | null;
+  quantity?: number | null;
+  unitPrice?: number | null;
+  totalAmount?: number | null;
+  paymentStatus?: string | null;
+  extra65PaymentStatus?: string | null;
+}): OrderPaymentSplit {
+  const breakdown = getOrderBreakdown(order);
+  const totalAmount = Number(order.totalAmount ?? breakdown.totalAmount) || 0;
+  const extra65Amount = breakdown.extraChicken65Amount;
+  const biryaniAmount = Math.max(0, totalAmount - extra65Amount);
+  const biryaniPaid = order.paymentStatus === 'PAID';
+
+  let extra65Status: 'NONE' | 'PENDING' | 'PAID' = 'NONE';
+  if (breakdown.extraChicken65Kg > 0) {
+    const raw = String(order.extra65PaymentStatus || '').toUpperCase();
+    if (raw === 'PAID' || raw === 'PENDING') {
+      extra65Status = raw;
+    } else {
+      extra65Status = biryaniPaid ? 'PAID' : 'PENDING';
+    }
+  }
+
+  const paidAmount =
+    (biryaniPaid ? biryaniAmount : 0) +
+    (extra65Status === 'PAID' ? extra65Amount : 0);
+  const pendingAmount = Math.max(0, totalAmount - paidAmount);
+  const isPartialPending = paidAmount > 0 && pendingAmount > 0;
+
+  return {
+    biryaniAmount,
+    extra65Amount,
+    totalAmount,
+    biryaniPaid,
+    extra65Status,
+    paidAmount,
+    pendingAmount,
+    isPartialPending,
+  };
+}

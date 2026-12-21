@@ -54,6 +54,7 @@ model Order {
   totalAmount       Int
   paymentMethod     String   // "UPI" | "CARD" | "COD" | "RAZORPAY"
   paymentStatus     String   // "PAID" | "PENDING" | "REFUNDED"
+  extra65PaymentStatus String @default("NONE") // "NONE" | "PENDING" | "PAID"
   razorpayOrderId   String?
   razorpayPaymentId String?
   status            String   // "CONFIRMED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "PENDING_SUPER_ADMIN_APPROVAL" | "REJECTED"

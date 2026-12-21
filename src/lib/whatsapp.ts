@@ -1,5 +1,5 @@
 import { formatIndianPhone } from './phone';
-import { getOrderBreakdown } from './pricing';
+import { getOrderBreakdown, getOrderPaymentSplit } from './pricing';
 
 interface WhatsAppOrderInput {
   orderCode: string;
@@ -14,6 +14,7 @@ interface WhatsAppOrderInput {
   totalAmount: number;
   paymentMethod: string;
   paymentStatus: string;
+  extra65PaymentStatus?: string | null;
   status: string;
 }
 
@@ -72,6 +73,10 @@ export function buildOrderWhatsAppMessage(
   hub?: WhatsAppHubInput | null
 ): string {
   const breakdown = getOrderBreakdown(order);
+  const split = getOrderPaymentSplit(order);
+  const paymentSummary = split.isPartialPending
+    ? `${order.paymentMethod} • Paid ₹${split.paidAmount.toLocaleString('en-IN')} | Extra 65 Pending ₹${split.pendingAmount.toLocaleString('en-IN')}`
+    : `${order.paymentMethod} • ${order.paymentStatus}`;
   const fallback = HUB_INFO[order.areaCode];
   const hubName = fallback?.name || hub?.zoneName || 'Jessy Caterers Hub';
   const hubPhone = formatIndianPhone(hub?.phone || fallback?.phone || '+91 9629231504');
@@ -111,7 +116,7 @@ export function buildOrderWhatsAppMessage(
     `*Fulfillment:* ${fulfillmentLabel}`,
     `*Biryani:* ${breakdown.label} Bucket (Serves ${serves})`,
     `*Includes:* Signature Biryani, Onion Raita, Brinjal Pachadi, Chicken 65 (16 Pcs), Bread Halwa`,
-    `*Total Amount:* ${breakdown.formulaText} (${order.paymentMethod} • ${order.paymentStatus})`,
+    `*Total Amount:* ${breakdown.formulaText} (${paymentSummary})`,
     ``,
     `*Pickup Details (Pickup Only):*`,
     `• *Pickup Window:* After 25.12.2026 (11:30 AM)`,

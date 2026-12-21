@@ -93,6 +93,7 @@ export async function POST(req: NextRequest) {
       quantity,
       paymentMethod,
       paymentStatus: requestedPaymentStatus,
+      extra65PaymentStatus: requestedExtra65PaymentStatus,
       status: requestedStatus,
     } = body;
 
@@ -176,6 +177,13 @@ export async function POST(req: NextRequest) {
           ? 'PENDING'
           : 'PAID';
 
+    const resolvedExtra65PaymentStatus =
+      extraChicken65Kg <= 0
+        ? 'NONE'
+        : isAdminUser && ['PAID', 'PENDING'].includes(requestedExtra65PaymentStatus)
+          ? requestedExtra65PaymentStatus
+          : resolvedPaymentStatus;
+
     const resolvedStatus =
       isAdminUser && ['CONFIRMED', 'OUT_FOR_DELIVERY'].includes(requestedStatus)
         ? requestedStatus
@@ -242,6 +250,7 @@ export async function POST(req: NextRequest) {
           totalAmount,
           paymentMethod: validPayment,
           paymentStatus: resolvedPaymentStatus,
+          extra65PaymentStatus: resolvedExtra65PaymentStatus,
           status: resolvedStatus,
           isOverflowRequest: false,
           overflowBuckets: 0,

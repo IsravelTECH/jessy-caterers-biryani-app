@@ -22,7 +22,7 @@ import {
 import { Navbar } from '@/components/shared/Navbar';
 import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
 import { formatIndianPhone } from '@/lib/phone';
-import { getOrderBreakdown } from '@/lib/pricing';
+import { getOrderBreakdown, getOrderPaymentSplit } from '@/lib/pricing';
 import { exportOrdersToExcel, exportOrdersToPdf } from '@/lib/exportOrders';
 import { EditOrderModal } from '@/components/admin/EditOrderModal';
 import { AddManualOrderModal } from '@/components/admin/AddManualOrderModal';
@@ -127,6 +127,17 @@ export default function AreaAdminDashboard() {
     loadData();
   };
 
+  const toggleExtra65Payment = async (orderId: string, current: string) => {
+    await fetch(`/api/orders/${orderId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        extra65PaymentStatus: current === 'PAID' ? 'PENDING' : 'PAID',
+      }),
+    });
+    loadData();
+  };
+
   const handleLogout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/login');
@@ -147,18 +158,22 @@ export default function AreaAdminDashboard() {
     0
   );
   const totalRevenue = activeOrders.reduce((sum, o) => sum + o.totalAmount, 0);
-  const paidTotal = activeOrders
-    .filter((o) => o.paymentStatus === 'PAID')
-    .reduce((sum, o) => sum + o.totalAmount, 0);
-  const unpaidTotal = activeOrders
-    .filter((o) => o.paymentStatus !== 'PAID')
-    .reduce((sum, o) => sum + o.totalAmount, 0);
+  const paidTotal = activeOrders.reduce(
+    (sum, o) => sum + getOrderPaymentSplit(o).paidAmount,
+    0
+  );
+  const unpaidTotal = activeOrders.reduce(
+    (sum, o) => sum + getOrderPaymentSplit(o).pendingAmount,
+    0
+  );
   const readyCount = activeOrders.filter((o) => o.status === 'OUT_FOR_DELIVERY').length;
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return orders.filter((o) => {
-      if (paymentFilter !== 'ALL' && o.paymentStatus !== paymentFilter) return false;
+      const split = getOrderPaymentSplit(o);
+      if (paymentFilter === 'PAID' && (o.paymentStatus !== 'PAID' || split.pendingAmount > 0)) return false;
+      if (paymentFilter === 'PENDING' && split.pendingAmount <= 0 && o.paymentStatus !== 'PENDING') return false;
       if (fulfillmentFilter !== 'ALL' && o.status !== fulfillmentFilter) return false;
       if (!q) return true;
       const dt = o.createdAt ? new Date(o.createdAt) : null;
@@ -455,16 +470,42 @@ export default function AreaAdminDashboard() {
                           </div>
                         </td>
                         <td className="px-5 py-4">
-                          <button
-                            onClick={() => togglePayment(order.id, order.paymentStatus)}
-                            className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                              order.paymentStatus === 'PAID'
-                                ? 'border border-emerald-400/30 bg-emerald-500/20 text-emerald-300'
-                                : 'border border-amber-400/30 bg-amber-500/20 text-amber-300'
-                            }`}
-                          >
-                            {order.paymentMethod} • {order.paymentStatus}
-                          </button>
+                          {(() => {
+                            const split = getOrderPaymentSplit(order);
+                            return (
+                              <div className="flex flex-col items-start gap-1">
+                                <button
+                                  onClick={() => togglePayment(order.id, order.paymentStatus)}
+                                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                                    order.paymentStatus === 'PAID'
+                                      ? 'border border-emerald-400/30 bg-emerald-500/20 text-emerald-300'
+                                      : 'border border-amber-400/30 bg-amber-500/20 text-amber-300'
+                                  }`}
+                                >
+                                  {order.paymentMethod} • {order.paymentStatus}
+                                  {split.isPartialPending
+                                    ? ` (₹${split.paidAmount.toLocaleString('en-IN')})`
+                                    : ''}
+                                </button>
+                                {split.extra65Amount > 0 && split.extra65Status !== 'NONE' && (
+                                  <button
+                                    onClick={() =>
+                                      toggleExtra65Payment(order.id, split.extra65Status)
+                                    }
+                                    title="Click to toggle Extra Chicken 65 payment status"
+                                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-extrabold ${
+                                      split.extra65Status === 'PAID'
+                                        ? 'border-emerald-400/30 bg-emerald-500/15 text-emerald-300'
+                                        : 'border-red-400/50 bg-red-500/20 text-red-200'
+                                    }`}
+                                  >
+                                    +65 {split.extra65Status} (₹
+                                    {split.extra65Amount.toLocaleString('en-IN')})
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="px-5 py-4">
                           {order.status === 'PENDING_SUPER_ADMIN_APPROVAL' ||

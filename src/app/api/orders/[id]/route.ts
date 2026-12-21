@@ -29,6 +29,7 @@ export async function PATCH(
     const {
       status,
       paymentStatus,
+      extra65PaymentStatus,
       paymentMethod,
       customerName,
       customerPhone,
@@ -175,6 +176,25 @@ export async function PATCH(
 
     if (paymentStatus && ['PAID', 'PENDING', 'REFUNDED'].includes(paymentStatus)) {
       data.paymentStatus = paymentStatus;
+    }
+
+    const effectiveExtraKg =
+      typeof data.extraChicken65Kg === 'number'
+        ? data.extraChicken65Kg
+        : existing.extraChicken65Kg ?? 0;
+    if (effectiveExtraKg <= 0) {
+      data.extra65PaymentStatus = 'NONE';
+    } else if (
+      extra65PaymentStatus &&
+      ['PAID', 'PENDING'].includes(extra65PaymentStatus)
+    ) {
+      data.extra65PaymentStatus = extra65PaymentStatus;
+    } else if (
+      (existing.extraChicken65Kg ?? 0) <= 0 &&
+      effectiveExtraKg > 0 &&
+      (data.paymentStatus || existing.paymentStatus) === 'PAID'
+    ) {
+      data.extra65PaymentStatus = 'PENDING';
     }
 
     const updated = await prisma.order.update({

@@ -35,6 +35,14 @@ export function EditOrderModal({
   const [areaCode, setAreaCode] = useState<string>(order.areaCode || 'A');
   const [paymentMethod, setPaymentMethod] = useState<string>(order.paymentMethod || 'COD');
   const [paymentStatus, setPaymentStatus] = useState<string>(order.paymentStatus || 'PENDING');
+  const [extra65PaymentStatus, setExtra65PaymentStatus] = useState<'PENDING' | 'PAID'>(
+    order.extra65PaymentStatus === 'PAID' ||
+      (initial.extraChicken65Kg > 0 &&
+        order.extra65PaymentStatus !== 'PENDING' &&
+        order.paymentStatus === 'PAID')
+      ? 'PAID'
+      : 'PENDING'
+  );
   const [status, setStatus] = useState<string>(
     order.status === 'OUT_FOR_DELIVERY' ? 'OUT_FOR_DELIVERY' : 'CONFIRMED'
   );
@@ -78,6 +86,7 @@ export function EditOrderModal({
           ...(isSuperAdmin ? { areaCode } : {}),
           paymentMethod,
           paymentStatus,
+          extra65PaymentStatus: extraChicken65Kg > 0 ? extra65PaymentStatus : 'NONE',
           ...(order.status !== 'PENDING_SUPER_ADMIN_APPROVAL' && order.status !== 'REJECTED'
             ? { status }
             : {}),
@@ -205,9 +214,13 @@ export function EditOrderModal({
               min={0}
               step="0.5"
               value={extraChicken65Kg}
-              onChange={(e) =>
-                setExtraChicken65Kg(Math.max(0, Number(e.target.value) || 0))
-              }
+              onChange={(e) => {
+                const nextKg = Math.max(0, Number(e.target.value) || 0);
+                if (extraChicken65Kg <= 0 && nextKg > 0 && paymentStatus === 'PAID') {
+                  setExtra65PaymentStatus('PENDING');
+                }
+                setExtraChicken65Kg(nextKg);
+              }}
               className="w-full rounded-xl border border-amber-400/35 bg-black/50 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400"
             />
           </div>
@@ -247,7 +260,7 @@ export function EditOrderModal({
 
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase text-amber-200/80">
-              Payment Status
+              Biryani Payment Status
             </label>
             <select
               value={paymentStatus}
@@ -259,6 +272,26 @@ export function EditOrderModal({
               <option value="REFUNDED">REFUNDED</option>
             </select>
           </div>
+
+          {extraChicken65Kg > 0 && (
+            <div>
+              <label className="mb-1 block text-[11px] font-bold uppercase text-amber-300">
+                Extra Chicken 65 Payment (₹
+                {Math.round(extraChicken65Kg * EXTRA_CHICKEN_65_PRICE_PER_KG).toLocaleString('en-IN')}
+                )
+              </label>
+              <select
+                value={extra65PaymentStatus}
+                onChange={(e) =>
+                  setExtra65PaymentStatus(e.target.value as 'PENDING' | 'PAID')
+                }
+                className="w-full rounded-xl border border-amber-400/40 bg-black/50 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400"
+              >
+                <option value="PENDING">PENDING</option>
+                <option value="PAID">PAID</option>
+              </select>
+            </div>
+          )}
 
           {order.status !== 'PENDING_SUPER_ADMIN_APPROVAL' &&
             order.status !== 'REJECTED' && (
