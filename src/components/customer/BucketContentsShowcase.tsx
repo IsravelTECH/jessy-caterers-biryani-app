@@ -119,29 +119,29 @@ export function BucketContentsShowcase({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex rounded-2xl border border-amber-400/30 bg-black/60 p-1.5 shadow-lg">
+        <div className="w-full sm:w-auto">
+          <div className="grid w-full grid-cols-2 gap-1.5 rounded-2xl border border-amber-400/30 bg-black/60 p-1.5 shadow-lg sm:inline-flex sm:w-auto">
             <button
               type="button"
               onClick={() => setActiveType('CHICKEN')}
-              className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
+              className={`rounded-xl px-3 py-2 text-center text-[11px] font-extrabold transition sm:px-4 sm:text-xs ${
                 activeType === 'CHICKEN'
                   ? 'bg-gradient-to-r from-[#C80815] to-amber-600 text-white shadow-md'
                   : 'text-amber-100/75 hover:text-white'
               }`}
             >
-              Chicken Combo • ₹{BIRYANI_PRICES.CHICKEN.toLocaleString('en-IN')}
+              Chicken • ₹{BIRYANI_PRICES.CHICKEN.toLocaleString('en-IN')}
             </button>
             <button
               type="button"
               onClick={() => setActiveType('MUTTON')}
-              className={`rounded-xl px-4 py-2 text-xs font-extrabold transition ${
+              className={`rounded-xl px-3 py-2 text-center text-[11px] font-extrabold transition sm:px-4 sm:text-xs ${
                 activeType === 'MUTTON'
                   ? 'bg-gradient-to-r from-[#C80815] to-amber-600 text-white shadow-md'
                   : 'text-amber-100/75 hover:text-white'
               }`}
             >
-              Mutton Combo • ₹{BIRYANI_PRICES.MUTTON.toLocaleString('en-IN')}
+              Mutton • ₹{BIRYANI_PRICES.MUTTON.toLocaleString('en-IN')}
             </button>
           </div>
         </div>
@@ -174,22 +174,23 @@ export function BucketContentsShowcase({
                   }
                   className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
                 />
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-black/25" />
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/35 sm:from-black/90 sm:via-black/15 sm:to-black/25" />
 
-                <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-black/75 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 backdrop-blur-md">
+                <div className="absolute left-2.5 right-2.5 top-2.5 flex items-center justify-between gap-2 sm:left-3 sm:right-auto sm:top-3 sm:justify-start">
+                  <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-black/75 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-amber-300 backdrop-blur-md sm:px-3">
                     <Sparkles className="h-3 w-3" />
                     {activeType === 'MUTTON'
                       ? 'Royal Mutton Feast'
-                      : 'Classic Chicken Festive'}
+                      : 'Classic Chicken'}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white backdrop-blur-md">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/90 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-white backdrop-blur-md sm:px-3">
                     <Users className="h-3 w-3" />
                     Serves 7–8
                   </span>
                 </div>
 
-                <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-end justify-between gap-3">
+                {/* Desktop/Tablet Overlay */}
+                <div className="absolute bottom-3 left-3 right-3 hidden items-end justify-between gap-3 sm:flex">
                   <div className="max-w-md">
                     <span className="inline-block rounded-full border border-amber-400/40 bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-amber-300">
                       Item {activeItem.num} • {activeItem.badge}
@@ -212,11 +213,29 @@ export function BucketContentsShowcase({
                   </div>
                 </div>
               </div>
+
+              {/* Mobile Clean Info Card Below Photo (unobstructed photo!) */}
+              <div className="space-y-2 border-t border-white/10 bg-black/75 p-3.5 sm:hidden">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-block rounded-full border border-amber-400/40 bg-amber-500/20 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-amber-300">
+                    Item {activeItem.num} • {activeItem.badge}
+                  </span>
+                  <span className="font-serif text-lg font-extrabold text-amber-300">
+                    ₹{price.toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <h3 className="font-serif text-lg font-extrabold text-white">
+                  {activeItem.title}
+                </h3>
+                <p className="text-xs leading-relaxed text-amber-100/85">
+                  {activeItem.description}
+                </p>
+              </div>
             </motion.div>
           </AnimatePresence>
 
           {/* Bottom Highlight & Quick Order Bar */}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/45 px-4 py-3">
+          <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-white/10 bg-black/45 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2 text-xs text-amber-100/85">
               <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
               <span>
@@ -227,7 +246,7 @@ export function BucketContentsShowcase({
               <button
                 type="button"
                 onClick={() => onQuickOrder(activeType)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#C80815] via-[#E11D48] to-amber-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-red-950/60 transition hover:brightness-110"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#C80815] via-[#E11D48] to-amber-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-red-950/60 transition hover:brightness-110 sm:w-auto"
               >
                 <span>
                   Order {activeType === 'MUTTON' ? 'Mutton' : 'Chicken'} Bucket (₹
