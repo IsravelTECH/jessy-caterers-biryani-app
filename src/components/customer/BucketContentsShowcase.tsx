@@ -58,7 +58,7 @@ export function BucketContentsShowcase({
       title: 'Chicken 65 (16 Pieces)',
       subtitle: '2 Foil Packs • Chicken & Mutton',
       description:
-        '16 juicy boneless Chicken 65 pieces tossed in curry leaves, garlic & fiery crimson Christmas spices — included in every bucket.',
+        '16 juicy Chicken 65 mixed pieces tossed in curry leaves, garlic & fiery crimson Christmas spices — included in every bucket.',
       badge: '16 Pieces',
       icon: UtensilsCrossed,
       accent: 'text-red-200 border-red-400/45 bg-red-500/20',
