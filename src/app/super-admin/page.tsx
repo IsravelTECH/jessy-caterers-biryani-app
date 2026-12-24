@@ -48,6 +48,7 @@ export default function SuperAdminDashboard() {
   const [fulfillmentFilter, setFulfillmentFilter] = useState<
     'ALL' | 'CONFIRMED' | 'OUT_FOR_DELIVERY'
   >('ALL');
+  const [onlyExtra65, setOnlyExtra65] = useState(false);
   const [sortBy, setSortBy] = useState<OrderSortOption>('DATE_DESC');
   const [sentWhatsAppIds, setSentWhatsAppIds] = useState<Record<string, boolean>>({});
   const [editingAdmin, setEditingAdmin] = useState<any>(null);
@@ -182,6 +183,13 @@ export default function SuperAdminDashboard() {
     (s, o) => s + getOrderBreakdown(o).muttonQty,
     0
   );
+  const totalExtra65Kg = approvedOrders.reduce(
+    (s, o) => s + getOrderBreakdown(o).extraChicken65Kg,
+    0
+  );
+  const extra65OrderCount = approvedOrders.filter(
+    (o) => getOrderBreakdown(o).extraChicken65Kg > 0
+  ).length;
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -192,6 +200,7 @@ export default function SuperAdminDashboard() {
       if (paymentFilter === 'PAID' && o.paymentStatus !== 'PAID') return false;
       if (paymentFilter === 'PENDING' && split.pendingAmount <= 0 && o.paymentStatus !== 'PENDING') return false;
       if (fulfillmentFilter !== 'ALL' && o.status !== fulfillmentFilter) return false;
+      if (onlyExtra65 && getOrderBreakdown(o).extraChicken65Kg <= 0) return false;
       if (!q) return true;
       const dt = o.createdAt ? new Date(o.createdAt) : null;
       const dateTokens = dt
@@ -225,7 +234,7 @@ export default function SuperAdminDashboard() {
       );
     });
     return sortOrdersList(filtered, sortBy);
-  }, [orders, areaFilter, paymentFilter, fulfillmentFilter, searchQuery, sortBy]);
+  }, [orders, areaFilter, paymentFilter, fulfillmentFilter, onlyExtra65, searchQuery, sortBy]);
 
   return (
     <div className="min-h-screen bg-[#110707]">
@@ -279,6 +288,10 @@ export default function SuperAdminDashboard() {
               Chicken: <span className="text-white">{totalChickenBuckets}</span> • Mutton:{' '}
               <span className="text-white">{totalMuttonBuckets}</span>
             </p>
+            <p className="mt-0.5 text-[11px] font-semibold text-orange-200/90">
+              65: <span className="text-white">{(totalChickenBuckets + totalMuttonBuckets) * 16} Pcs</span> • Extra 65:{' '}
+              <span className="text-white">{totalExtra65Kg} kg</span> ({extra65OrderCount})
+            </p>
           </div>
 
           <div className="glass-card rounded-2xl p-5">
@@ -328,9 +341,12 @@ export default function SuperAdminDashboard() {
           </h2>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {areaAdmins.map((adm) => {
-              const areaBuckets = approvedOrders
-                .filter((o) => o.areaCode === adm.areaCode)
-                .reduce((s, o) => s + o.quantity, 0);
+              const hubOrders = approvedOrders.filter((o) => o.areaCode === adm.areaCode);
+              const areaBuckets = hubOrders.reduce((s, o) => s + o.quantity, 0);
+              const areaChicken = hubOrders.reduce((s, o) => s + getOrderBreakdown(o).chickenQty, 0);
+              const areaMutton = hubOrders.reduce((s, o) => s + getOrderBreakdown(o).muttonQty, 0);
+              const areaExtra65Kg = hubOrders.reduce((s, o) => s + getOrderBreakdown(o).extraChicken65Kg, 0);
+              const areaExtra65Orders = hubOrders.filter((o) => getOrderBreakdown(o).extraChicken65Kg > 0).length;
               const hubLabel = HUB_NAMES[adm.areaCode] || adm.zoneName;
               return (
                 <div key={adm.areaCode} className="glass-card rounded-2xl p-5">
@@ -341,6 +357,16 @@ export default function SuperAdminDashboard() {
                     <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold text-white">
                       {areaBuckets} Buckets
                     </span>
+                  </div>
+                  <div className="mt-2.5 rounded-xl border border-amber-400/20 bg-black/35 px-3 py-2 text-[11px]">
+                    <div className="flex items-center justify-between font-semibold text-amber-100/90">
+                      <span>Chicken: {areaChicken} • Mutton: {areaMutton}</span>
+                      <span className="text-amber-300">65: {areaBuckets * 16} Pcs</span>
+                    </div>
+                    <div className="mt-0.5 flex items-center justify-between font-semibold text-orange-200">
+                      <span>Extra Chicken 65</span>
+                      <span>{areaExtra65Kg} kg ({areaExtra65Orders} orders)</span>
+                    </div>
                   </div>
                   <div className="mt-3 space-y-1.5 text-xs text-amber-100/85">
                     <p className="font-bold text-white">{hubLabel} Hub</p>
@@ -493,6 +519,18 @@ export default function SuperAdminDashboard() {
 
               <button
                 type="button"
+                onClick={() => setOnlyExtra65((v) => !v)}
+                className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                  onlyExtra65
+                    ? 'border-orange-400 bg-orange-500/25 text-orange-200'
+                    : 'border-white/15 bg-black/50 text-amber-100/80 hover:bg-white/10'
+                }`}
+              >
+                {onlyExtra65 ? '✓ Extra 65 Only' : 'Extra 65 Only'}
+              </button>
+
+              <button
+                type="button"
                 onClick={() =>
                   exportOrdersToExcel(filteredOrders, 'jessy-caterers-all-orders')
                 }
@@ -581,6 +619,18 @@ export default function SuperAdminDashboard() {
                         <div className="whitespace-nowrap">{breakdown.formulaText}</div>
                         <div className="text-[10px] font-semibold text-amber-200/75">
                           {breakdown.label} • Total to Pay
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-1 text-[10px] font-bold">
+                          {breakdown.totalQty > 0 && (
+                            <span className="rounded-md border border-amber-400/30 bg-amber-500/10 px-1.5 py-0.5 text-amber-200">
+                              65: {breakdown.totalQty * 16} Pcs
+                            </span>
+                          )}
+                          {breakdown.extraChicken65Kg > 0 && (
+                            <span className="rounded-md border border-orange-400/45 bg-orange-500/20 px-1.5 py-0.5 text-orange-200">
+                              +{breakdown.extraChicken65Kg} kg Extra 65 (₹{breakdown.extraChicken65Amount.toLocaleString('en-IN')})
+                            </span>
+                          )}
                         </div>
                       </td>
                       <td className="px-5 py-3.5">
