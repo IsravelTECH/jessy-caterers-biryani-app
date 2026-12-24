@@ -1,5 +1,5 @@
 import { formatIndianPhone } from './phone';
-import { getOrderBreakdown } from './pricing';
+import { getOrderBreakdown, getOrderPaymentSplit } from './pricing';
 
 const HUB_NAMES: Record<string, string> = {
   A: 'Thirunindravur',
@@ -99,12 +99,36 @@ export function exportOrdersToPdf(orders: any[], reportTitle: string) {
   const totalChicken = orders.reduce((sum, o) => sum + getOrderBreakdown(o).chickenQty, 0);
   const totalMutton = orders.reduce((sum, o) => sum + getOrderBreakdown(o).muttonQty, 0);
   const totalAmount = orders.reduce((sum, o) => sum + getOrderBreakdown(o).totalAmount, 0);
+  const paidTotal = orders.reduce((sum, o) => sum + getOrderPaymentSplit(o).paidAmount, 0);
+  const unpaidTotal = orders.reduce((sum, o) => sum + getOrderPaymentSplit(o).pendingAmount, 0);
 
   const tableRows = orders
     .map((o) => {
       const b = getOrderBreakdown(o);
+      const split = getOrderPaymentSplit(o);
+      const isFullyPaid = o.paymentStatus === 'PAID' && split.pendingAmount <= 0;
+      const isRefunded = o.paymentStatus === 'REFUNDED';
+      const rowClass = isFullyPaid
+        ? 'row-paid'
+        : isRefunded
+          ? 'row-refunded'
+          : 'row-unpaid';
+      const primaryBadgeClass =
+        o.paymentStatus === 'PAID'
+          ? 'badge-paid'
+          : isRefunded
+            ? 'badge-refunded'
+            : 'badge-unpaid';
+      const extra65Badge =
+        split.extra65Status === 'PENDING' && split.extra65Amount > 0
+          ? `<div style="margin-top:4px;"><span class="badge badge-unpaid">+65 PENDING (₹${split.extra65Amount.toLocaleString('en-IN')})</span></div>`
+          : '';
+      const paidNote = split.isPartialPending
+        ? ` (₹${split.paidAmount.toLocaleString('en-IN')})`
+        : '';
+
       return `
-        <tr>
+        <tr class="${rowClass}">
           <td><strong>${escapeHtml(String(o.orderCode || ''))}</strong></td>
           <td>${escapeHtml(HUB_NAMES[o.areaCode] || String(o.areaCode || ''))}</td>
           <td>
@@ -115,7 +139,10 @@ export function exportOrdersToPdf(orders: any[], reportTitle: string) {
             <strong>${escapeHtml(b.formulaText)}</strong><br />
             <span class="sub">${escapeHtml(b.label)}</span>
           </td>
-          <td>${escapeHtml(String(o.paymentMethod || ''))} • <strong>${escapeHtml(String(o.paymentStatus || ''))}</strong></td>
+          <td>
+            <span class="badge ${primaryBadgeClass}">${escapeHtml(String(o.paymentMethod || ''))} • ${escapeHtml(String(o.paymentStatus || ''))}${escapeHtml(paidNote)}</span>
+            ${extra65Badge}
+          </td>
           <td>${escapeHtml(formatFulfillment(String(o.status || '')))}</td>
         </tr>`;
     })
@@ -128,16 +155,27 @@ export function exportOrdersToPdf(orders: any[], reportTitle: string) {
     <meta charset="UTF-8" />
     <title>${escapeHtml(reportTitle)}</title>
     <style>
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body { font-family: Arial, Helvetica, sans-serif; color: #18181b; padding: 24px; }
       h1 { margin: 0 0 4px; font-size: 20px; color: #7f1d1d; }
       .meta { font-size: 12px; color: #52525b; margin-bottom: 16px; }
-      .summary { display: flex; gap: 16px; margin-bottom: 18px; }
-      .box { border: 1px solid #d4d4d8; border-radius: 8px; padding: 10px 14px; font-size: 12px; }
+      .summary { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+      .box { border: 1px solid #d4d4d8; border-radius: 8px; padding: 10px 14px; font-size: 12px; background: #ffffff; }
       .box strong { display: block; font-size: 16px; color: #18181b; margin-top: 2px; }
+      .box-paid { border-color: #86efac; background: #f0fdf4; color: #166534; }
+      .box-paid strong { color: #15803d; }
+      .box-unpaid { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+      .box-unpaid strong { color: #b91c1c; }
       table { width: 100%; border-collapse: collapse; font-size: 11px; }
       th { background: #7f1d1d; color: #ffffff; text-align: left; padding: 8px; }
       td { border-bottom: 1px solid #e4e4e7; padding: 8px; vertical-align: top; }
-      tr:nth-child(even) { background: #fafafa; }
+      tr.row-paid { background: #f0fdf4; }
+      tr.row-unpaid { background: #fff7ed; }
+      tr.row-refunded { background: #fef2f2; }
+      .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+      .badge-paid { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+      .badge-unpaid { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+      .badge-refunded { background: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
       .sub { color: #52525b; font-size: 10px; }
       @media print { body { padding: 0; } }
     </style>
@@ -151,6 +189,8 @@ export function exportOrdersToPdf(orders: any[], reportTitle: string) {
       <div class="box">Mutton Buckets<strong>${totalMutton.toLocaleString('en-IN')}</strong></div>
       <div class="box">Total Buckets<strong>${totalBuckets.toLocaleString('en-IN')}</strong></div>
       <div class="box">Total Amount<strong>₹${totalAmount.toLocaleString('en-IN')}</strong></div>
+      <div class="box box-paid">Paid Total<strong>₹${paidTotal.toLocaleString('en-IN')}</strong></div>
+      <div class="box box-unpaid">Unpaid Total<strong>₹${unpaidTotal.toLocaleString('en-IN')}</strong></div>
     </div>
     <table>
       <thead>
