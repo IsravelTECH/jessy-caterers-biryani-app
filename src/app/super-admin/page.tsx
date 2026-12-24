@@ -25,6 +25,7 @@ import {
 import { Navbar } from '@/components/shared/Navbar';
 import { formatIndianPhone } from '@/lib/phone';
 import { getOrderBreakdown, getOrderPaymentSplit } from '@/lib/pricing';
+import { sortOrdersList, type OrderSortOption } from '@/lib/sortOrders';
 import { exportOrdersToExcel, exportOrdersToPdf } from '@/lib/exportOrders';
 import { buildCustomerWhatsAppUrl } from '@/lib/whatsapp';
 import { EditOrderModal } from '@/components/admin/EditOrderModal';
@@ -47,6 +48,7 @@ export default function SuperAdminDashboard() {
   const [fulfillmentFilter, setFulfillmentFilter] = useState<
     'ALL' | 'CONFIRMED' | 'OUT_FOR_DELIVERY'
   >('ALL');
+  const [sortBy, setSortBy] = useState<OrderSortOption>('DATE_DESC');
   const [sentWhatsAppIds, setSentWhatsAppIds] = useState<Record<string, boolean>>({});
   const [editingAdmin, setEditingAdmin] = useState<any>(null);
   const [savingAdmin, setSavingAdmin] = useState(false);
@@ -183,7 +185,7 @@ export default function SuperAdminDashboard() {
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return orders.filter((o) => {
+    const filtered = orders.filter((o) => {
       if (areaFilter !== 'ALL' && o.areaCode !== areaFilter) return false;
       const split = getOrderPaymentSplit(o);
       if (paymentFilter === 'PAID' && split.pendingAmount > 0) return false;
@@ -222,7 +224,8 @@ export default function SuperAdminDashboard() {
         dateTokens.includes(q)
       );
     });
-  }, [orders, areaFilter, paymentFilter, fulfillmentFilter, searchQuery]);
+    return sortOrdersList(filtered, sortBy);
+  }, [orders, areaFilter, paymentFilter, fulfillmentFilter, searchQuery, sortBy]);
 
   return (
     <div className="min-h-screen bg-[#110707]">
@@ -473,6 +476,19 @@ export default function SuperAdminDashboard() {
                 <option value="ALL">All Fulfillment</option>
                 <option value="CONFIRMED">Confirmed</option>
                 <option value="OUT_FOR_DELIVERY">Ready to Pickup</option>
+              </select>
+
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as OrderSortOption)}
+                className="w-full rounded-xl border border-white/15 bg-black/50 px-3 py-2 text-xs font-semibold text-amber-100 outline-none focus:border-amber-400 sm:w-auto"
+              >
+                <option value="DATE_DESC">Date: Newest First (Desc)</option>
+                <option value="DATE_ASC">Date: Oldest First (Asc)</option>
+                <option value="NAME_ASC">Name: A to Z (Asc)</option>
+                <option value="NAME_DESC">Name: Z to A (Desc)</option>
+                <option value="AMOUNT_DESC">Amount: High to Low (Desc)</option>
+                <option value="AMOUNT_ASC">Amount: Low to High (Asc)</option>
               </select>
 
               <button
