@@ -345,14 +345,12 @@ export default function HomePage() {
                 {isSoldOut ? 'Sold Out • 1,000 / 1,000' : 'Booking Window Closed'}
               </span>
               <h3 className="mt-3 font-serif text-2xl font-extrabold text-white sm:text-3xl">
-                {isSoldOut
-                  ? 'All 1,000 Christmas Buckets Are Sold Out!'
-                  : 'Sorry, Online Bookings Are Now Closed'}
+                Thank You for Showing Interest!
               </h3>
               <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-amber-100/85 sm:text-base">
-                {isSoldOut
-                  ? 'We sincerely apologize — all 1,000 limited-edition Christmas Biryani Buckets have been sold out and our booking portal is now closed. Thank you so much for your overwhelming love and support!'
-                  : `We sincerely apologize — our booking deadline (${ORDER_DEADLINE_LABEL}) has passed, and the Christmas Biryani Bucket order portal is now closed. Thank you for your overwhelming support!`}
+                Thanks for showing interest! Due to overwhelming orders, we couldn&apos;t
+                process your order at this time. For any future updates, please connect
+                with our social media pages.
               </p>
               <div className="mx-auto mt-6 max-w-lg rounded-2xl border border-amber-400/25 bg-black/45 p-4 text-xs text-amber-200/85">
                 <p className="font-bold text-amber-300">
