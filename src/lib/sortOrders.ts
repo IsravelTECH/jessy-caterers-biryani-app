@@ -1,6 +1,8 @@
 export type OrderSortOption =
   | 'DATE_DESC'
   | 'DATE_ASC'
+  | 'ORDER_ASC'
+  | 'ORDER_DESC'
   | 'NAME_ASC'
   | 'NAME_DESC'
   | 'AMOUNT_DESC'
@@ -8,6 +10,7 @@ export type OrderSortOption =
 
 export function sortOrdersList<
   T extends {
+    orderCode?: string | null;
     createdAt?: string | Date | null;
     customerName?: string | null;
     totalAmount?: number | null;
@@ -15,6 +18,15 @@ export function sortOrdersList<
 >(orders: T[], sortBy: OrderSortOption): T[] {
   const list = [...orders];
   list.sort((a, b) => {
+    if (sortBy === 'ORDER_ASC' || sortBy === 'ORDER_DESC') {
+      const codeA = String(a.orderCode || '').trim();
+      const codeB = String(b.orderCode || '').trim();
+      const cmp = codeA.localeCompare(codeB, undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      });
+      return sortBy === 'ORDER_ASC' ? cmp : -cmp;
+    }
     if (sortBy === 'NAME_ASC' || sortBy === 'NAME_DESC') {
       const nameA = String(a.customerName || '').trim();
       const nameB = String(b.customerName || '').trim();

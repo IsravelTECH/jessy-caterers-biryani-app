@@ -511,6 +511,8 @@ export default function SuperAdminDashboard() {
               >
                 <option value="DATE_DESC">Date: Newest First (Desc)</option>
                 <option value="DATE_ASC">Date: Oldest First (Asc)</option>
+                <option value="ORDER_ASC">Order No: Ascending</option>
+                <option value="ORDER_DESC">Order No: Descending</option>
                 <option value="NAME_ASC">Name: A to Z (Asc)</option>
                 <option value="NAME_DESC">Name: Z to A (Desc)</option>
                 <option value="AMOUNT_DESC">Amount: High to Low (Desc)</option>
